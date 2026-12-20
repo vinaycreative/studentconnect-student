@@ -6,44 +6,46 @@
 
 ## Workflow Status
 
-- **Foundation:** READY (Stage 2 complete on `chore/project-setup`; Standard Foundation dependencies, directory structure, `lib/`, providers, neutral theme tokens, `Toaster`, and `ThemeModeSwitcher` configured and verified)
+- **Foundation:** READY (Standard Foundation dependencies, directory structure, `lib/`, providers, `Toaster`, and `ThemeModeSwitcher` configured and verified)
 - **Architecture:** READY (Project-specific architecture defined against `studentconnect-backend` @ `f6a01a4`; missing student API contracts explicitly marked `[PENDING BACKEND CONTRACT]`)
-- **Design System:** NOT READY (Stage 3 pending — `docs/DESIGN.md`, `/design-system` showcase, and final root preview)
+- **Design System:** READY (`docs/DESIGN.md` derived from `design/system/student-portal-reference.jpg`; `Inter` + `#4F46E5` Indigo semantic tokens + Light/Dark/System theme + tuned `shadcn/ui` primitives + `/` root preview + `/design-system` showcase built; interactive Chrome click check blocked by missing Chrome `DevToolsActivePort`)
+- **Project Status:** **PROJECT READY** (ready for product features as student-facing backend contracts become available)
 - **Active Branch:** `chore/project-setup`
-- **Current Task:** Project / Code Setup (Stage 2)
-- **Current Phase:** Stage 2 complete — ready for Stage 3 (`Set up the design system.`)
-- **Human Approval Required:** NO (for Stage 3 design system setup); YES (for backend student API additions / BE-15 decisions in `studentconnect-backend`)
-- **Blocked:** NO for Stage 3 frontend design system; YES for authenticated API-backed product features until `/v1/auth/student/*` and missing student-facing endpoints are implemented in `studentconnect-backend`.
+- **Current Task:** Design System (Stage 3)
+- **Current Phase:** Stage 3 complete — ready to commit setup and begin first feature planning
+- **Human Approval Required:** NO (for frontend setup); YES (for backend student API additions / BE-15 decisions in `studentconnect-backend`)
+- **Blocked:** NO for frontend UI/foundation; YES for live API-backed product features until `/v1/auth/student/*` and missing student-facing endpoints are implemented in `studentconnect-backend`.
 
 ## Foundation
 
 **Status:** Ready
 
-Next.js `16.5.3` / React `19.3.1` / Tailwind CSS v4 (`@tailwindcss/turbopack: 4.3.3`) / TypeScript `5` with root-level `app/` layout (`@/*` → `./*`). Installed and configured Standard Foundation libraries (`axios`, `@tanstack/react-query`, `zustand`, `zod`, `react-hook-form`, `@hookform/resolvers`, `next-themes`, `lucide-react`, `sonner`, `date-fns`, `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css`, `@base-ui/react`, `shadcn@4.24.1`), `components.json` (`base-nova`), `.env.example`, `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `lib/utils.ts`, `types/api.ts`, `config/site.ts`, `AppProviders` (`ThemeProvider`, `QueryProvider`, `Toaster`), and minimal `ThemeModeSwitcher` on `/`. No product features implemented.
+Next.js `16.5.3` / React `19.3.1` / Tailwind CSS v4 (`@tailwindcss/turbopack: 4.3.3`) / TypeScript `5` with root-level `app/` layout (`@/*` → `./*`). Configured Standard Foundation libraries, `components.json` (`base-nova`), `.env.example`, `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `lib/utils.ts`, `types/api.ts`, `config/site.ts`, `AppProviders` (`ThemeProvider`, `QueryProvider`, `Toaster`), `BrandLogo`, `ThemeModeSwitcher`, and tuned `shadcn/ui` primitives (`button`, `input`, `card`, `badge`, `progress`, `label`, `sonner`).
 
 ## What's Done / In Progress / Next
 
 | Feature / Stage | Status | Branch | Doc | Note |
 | --- | --- | --- | --- | --- |
 | Project Understanding (Stage 1) | Completed | `chore/project-setup` | `docs/PROJECT.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` | Scope, architecture, decisions `[001]`–`[004]`, and verified backend API availability matrix populated |
-| Project / Code Setup (Stage 2) | Completed | `chore/project-setup` | `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md` | Foundation libs, directory structure, HTTP/Query/Env/Theme/Toaster plumbing configured; `typecheck`, `lint`, `build`, and SSR smoke test pass |
-| Design System (Stage 3) | Next | `chore/project-setup` | `docs/DESIGN.md` | Configure design tokens, `/design-system` showcase, and minimal root brand preview |
-| Student Auth & Institute Context | Planned (First Feature — Backend Blocked) | TBD | `features/student-auth-institute-context.md` | First product feature after Stage 3; requires backend `/v1/auth/student/*` & institute branding contract |
+| Project / Code Setup (Stage 2) | Completed | `chore/project-setup` | `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md` | Foundation libs, directory structure, HTTP/Query/Env/Theme/Toaster plumbing configured and verified |
+| Design System (Stage 3) | Completed (Static/SSR Verified) | `chore/project-setup` | `docs/DESIGN.md`, `docs/CHANGELOG.md` | Tokens (`Inter`, `#4F46E5`, `#16A34A`, `#D97706`, `#DC2626` + dark mode), 6 tuned UI primitives, `BrandLogo`, `/`, and `/design-system`; Chrome DevTools unavailable for live click check |
+| Student Auth & Institute Context | Planned (First Feature — Backend Blocked) | TBD | `features/student-auth-institute-context.md` | First product feature; requires backend `/v1/auth/student/*` & institute branding contract |
 
 ## Current Focus
 
-Completed Stage 2 (Project / Code Setup) on branch `chore/project-setup`. Ready for Stage 3 (`Set up the design system.`).
+Completed **Stage 3: Design System** on `chore/project-setup`. `studentconnect-student` is now **`PROJECT READY`**.
 
 ## Next
 
-1. Run Stage 3: **Design System** (`Set up the design system.`) — clarify whether to align with `studentconnect-crm`'s visual tokens or provide a custom Student Portal reference.
+1. Review/merge `chore/project-setup` into `main` when ready.
 2. In parallel (in `studentconnect-backend`): resolve `BE-15` product decisions, implement `/v1/auth/student/*` token issuance + multi-institute discovery/switch, institute branding endpoint, student CORS origin, and fix `GET /v1/student/achievements` multi-institute scoping.
-3. First product feature once `PROJECT READY` and backend auth contract is delivered: **`student-auth-institute-context`**.
+3. Start the first product feature on `feature/student-auth-institute-context` once the backend auth contract is ready (or build UI against approved contracts when defined).
 
 ## Do NOT Touch / Already Locked
 
 - `docs/WORKFLOW.md`, `docs/AI_RULES.md`, `docs/features/_TEMPLATE.md` (protected workflow files)
 - `docs/DECISIONS.md` `[001]`–`[004]` (append-only decision log)
+- `design/system/student-portal-reference.jpg` (archived Stage 3 reference)
 - Root-level App Router directory convention (`app/`, `@/*` → `./*`)
 
 ## Blockers
@@ -55,4 +57,4 @@ Completed Stage 2 (Project / Code Setup) on branch `chore/project-setup`. Ready 
   - `studentconnect-backend` `BE-20` examination audit is `BLOCKED / NOT READY` (attempt engine, expiry worker, official result integration, load tests, and `BE-15` product approvals pending).
   - Shared file storage provider/policy is unapproved (blocks materials/assignments binary transfers and public student photos).
   - Backend `CORS_ORIGINS` must include the Student Portal dev/prod origin(s).
-- **Interactive browser verification note:** `GET /` (`200`), `GET /does-not-exist` (`404`), and `ThemeModeSwitcher` SSR output were verified via `next start`; interactive Light/Dark/System clicking will be visually checked during Stage 3 (`/design-system`).
+- **Verification note:** `typecheck`, `lint`, `build`, and `next start` HTTP/SSR/CSS token verification passed (`/` → `200`, `/design-system` → `200`, `/does-not-exist` → `404`). Live interactive browser click check could not connect to Chrome (`DevToolsActivePort` missing).

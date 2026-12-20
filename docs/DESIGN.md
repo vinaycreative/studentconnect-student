@@ -1,196 +1,229 @@
 # Design System
 
-> Default visual foundation for Next.js + Tailwind CSS + shadcn/ui projects.
-> Project-specific design decisions can extend or override these defaults.
+> Derived from the supplied StudentConnect — Student Portal reference sheet at [`design/system/student-portal-reference.jpg`](../design/system/student-portal-reference.jpg).
+> Never invent unrelated visual styles or hardcode hex colors inside feature UI components. Always use semantic Tailwind classes backed by CSS variables in `app/globals.css`.
 
 ## Design Mode
 
-- **Mode:** default
-- **Theme:** system
-- **Font:** Inter
-- **Icon:** Lucide
-- **Component Library:** shadcn/ui
+- **Mode:** Custom (reference-driven)
+- **Theme:** Light / Dark / System via `next-themes` (default `system`)
+- **Primary Brand Support:** Institute-specific branding overrides `--primary` / `--primary-foreground` / `--brand-accent` tokens dynamically once the backend branding API exists; default StudentConnect Indigo is used until overridden.
+- **Font:** `Inter` (primary sans), `Geist Mono` (codes, timers, tabular monospace)
+- **Icons:** `lucide-react`
+- **Component Library:** `shadcn/ui` (`base-nova` / `@base-ui/react`)
 
 ---
 
-## 1. Semantic Color System (shadcn/ui CSS Variables)
+## 1. Semantic Color System (CSS Variables)
 
-Never hardcode hex colors in UI components. Always use the semantic Tailwind classes to ensure Dark Mode functions correctly.
+All colors are declared in `app/globals.css` with paired Light and Dark values. Feature components must reference semantic utilities (`bg-primary`, `bg-success-soft text-success-foreground`, etc.) rather than raw hex codes.
 
-**Default Theme (Zinc):**
+### Core Brand & Neutrals
 
-| Role        | Tailwind Class                               | Light Mode (HSL) | Dark Mode (HSL)  | Usage                     |
-| ----------- | -------------------------------------------- | ---------------- | ---------------- | ------------------------- |
-| Background  | `bg-background`                              | `0 0% 100%`      | `240 10% 3.9%`   | Main page backgrounds     |
-| Foreground  | `text-foreground`                            | `240 10% 3.9%`   | `0 0% 98%`       | Primary text              |
-| Primary     | `bg-primary text-primary-foreground`         | `240 5.9% 10%`   | `0 0% 98%`       | Main CTA buttons          |
-| Secondary   | `bg-secondary text-secondary-foreground`     | `240 4.8% 95.9%` | `240 3.7% 15.9%` | Secondary buttons         |
-| Muted       | `bg-muted text-muted-foreground`             | `240 4.8% 95.9%` | `240 3.7% 15.9%` | Subtle backgrounds        |
-| Accent      | `bg-accent text-accent-foreground`           | `240 4.8% 95.9%` | `240 3.7% 15.9%` | Hover states              |
-| Destructive | `bg-destructive text-destructive-foreground` | `0 84.2% 60.2%`  | `0 62.8% 30.6%`  | Error states              |
-| Border      | `border-border`                              | `240 5.9% 90%`   | `240 3.7% 15.9%` | Dividers / Borders        |
-| Card        | `bg-card text-card-foreground`               | `0 0% 100%`      | `240 10% 3.9%`   | Panels and floating cards |
+| Role | Tailwind Class | Light Mode | Dark Mode | Usage |
+| --- | --- | --- | --- | --- |
+| Background | `bg-background` | `#F8F9FC` | `#0B0F19` | Main app canvas |
+| Foreground | `text-foreground` | `#0F172A` | `#F8FAFC` | Primary text |
+| Card | `bg-card text-card-foreground` | `#FFFFFF` | `#121826` | Cards, panels, sheets |
+| Popover | `bg-popover text-popover-foreground` | `#FFFFFF` | `#121826` | Menus, dropdowns, toasts |
+| Primary | `bg-primary text-primary-foreground` | `#4F46E5` | `#6366F1` | Primary CTAs, active tabs/nav, progress fills, timers |
+| Primary Soft | `bg-primary-soft text-primary-soft-foreground` | `#EEF2FF` / `#3730A3` | `rgba(99,102,241,0.16)` / `#C7D2FE` | Next Lecture hero card, active schedule slot, selected MCQ option |
+| Secondary | `bg-secondary text-secondary-foreground` | `#F1F5F9` / `#0F172A` | `#1E293B` / `#F1F5F9` | Subtle tracks, secondary fills |
+| Muted | `bg-muted text-muted-foreground` | `#F1F5F9` / `#64748B` | `#1E293B` / `#94A3B8` | Supporting labels, metadata, inactive states |
+| Accent | `bg-accent text-accent-foreground` | `#EEF2FF` / `#3730A3` | `#1E293B` / `#E2E8F0` | Hover states, soft interactive highlights |
+| Destructive | `bg-destructive text-destructive-foreground` | `#DC2626` / `#FFFFFF` | `#EF4444` / `#FFFFFF` | Destructive actions, critical errors |
+| Border | `border-border` | `#E2E8F0` | `#243044` | Hairline dividers, card/input borders |
+| Input | `border-input` | `#E2E8F0` | `#2A364B` | Form input borders |
+| Ring | `ring-ring` | `#4F46E5` | `#6366F1` | Focus rings |
 
 ### Semantic Status Colors
 
-Use these exclusively for validation and status banners.
+Explicitly sourced from the reference sheet (`Success #16A34A`, `Warning #D97706`, `Error #DC2626`) plus soft tinted badge/card surfaces for readable contrast in both modes.
 
-- **Success:** `bg-green-500`
-- **Warning:** `bg-amber-500`
-- **Info:** `bg-blue-500`
-- **Error:** `bg-red-500`
+| Role | Solid Token | Soft Surface Token | Light Solid / Soft BG / Text | Dark Solid / Soft BG / Text | Usage |
+| --- | --- | --- | --- | --- | --- |
+| Success | `bg-success text-success-foreground` | `bg-success-soft text-success-soft-foreground` | `#16A34A` / `#DCFCE7` / `#15803D` | `#22C55E` / `rgba(34,197,94,0.16)` / `#86EFAC` | Attendance %, Passed, Completed, Submitted, Evaluated |
+| Warning | `bg-warning text-warning-foreground` | `bg-warning-soft text-warning-soft-foreground` | `#D97706` / `#FEF3C7` / `#B45309` | `#F59E0B` / `rgba(245,158,11,0.16)` / `#FCD34D` | Pending, Featured, trophy/reward highlights, dues attention |
+| Error | `bg-error text-error-foreground` | `bg-error-soft text-error-soft-foreground` | `#DC2626` / `#FEE2E2` / `#B91C1C` | `#EF4444` / `rgba(239,68,68,0.16)` / `#FCA5A5` | Overdue, Due amounts, failed/missing states |
+| Info | `bg-info text-info-foreground` | `bg-info-soft text-info-soft-foreground` | `#2563EB` / `#DBEAFE` / `#1D4ED8` | `#3B82F6` / `rgba(59,130,246,0.16)` / `#93C5FD` | Informational chips, lecture/course icon tiles |
+
+### Subject & Metric Soft Accent Tiles
+
+Soft pastel icon/metric tiles observed in the reference dashboard, schedule, and progress screens:
+- **Indigo/Violet:** `bg-primary-soft text-primary` (Next Lecture, selected items, brand)
+- **Purple:** `bg-violet-500/12 text-violet-700 dark:text-violet-300` (Assignments)
+- **Blue:** `bg-info-soft text-info-soft-foreground` (Courses, Attendance card)
+- **Green:** `bg-success-soft text-success-soft-foreground` (Attendance, Avg. Score)
+- **Amber:** `bg-warning-soft text-warning-soft-foreground` (Fees, Achievements, Awards)
+- **Teal:** `bg-teal-500/12 text-teal-700 dark:text-teal-300` (Secondary subject differentiation)
+- **Rose/Red:** `bg-error-soft text-error-soft-foreground` (Upcoming exams / Overdue / Due)
 
 ---
 
 ## 2. Typography
 
-**Font Family (Sans):** Inter, ui-sans-serif, system-ui, sans-serif
+**Font Family (Sans):** `Inter`, `ui-sans-serif`, `system-ui`, `sans-serif` (loaded via `next/font/google` in `app/layout.tsx` as `--font-inter`).
+**Font Family (Mono):** `Geist Mono`, `ui-monospace`, `monospace` (`--font-geist-mono`).
 
-_Note: Inter is configured via `next/font/google` in `app/layout.tsx`._
+Use `tabular-nums` on all scores, marks, percentages, ranks, fee amounts, countdown timers, and dates in tables/cards.
 
 ### Scale
 
-| Role        | Size | Line Height | Weight | Tracking |
-| ----------- | ---- | ----------- | ------ | -------- |
-| **display** | 48px | 1.1         | 800    | -0.02em  |
-| **h1**      | 36px | 1.2         | 700    | -0.02em  |
-| **h2**      | 30px | 1.25        | 600    | -0.01em  |
-| **h3**      | 24px | 1.3         | 600    | -0.01em  |
-| **h4**      | 20px | 1.4         | 500    | normal   |
-| **body_lg** | 18px | 1.6         | 400    | normal   |
-| **body**    | 16px | 1.6         | 400    | normal   |
-| **body_sm** | 14px | 1.5         | 400    | normal   |
-| **label**   | 14px | 1.5         | 500    | normal   |
-| **caption** | 12px | 1.5         | 400    | normal   |
+| Role | Size | Line Height | Weight | Tracking | Tailwind |
+| --- | --- | --- | --- | --- | --- |
+| **Display / Hero Score** | 28–32px | 1.15 | 700 | -0.02em | `text-3xl font-bold tracking-tight tabular-nums` |
+| **Heading** | 24px | 1.25 | 600 | -0.02em | `text-2xl font-semibold tracking-tight` |
+| **Title** | 18px | 1.35 | 600 | -0.01em | `text-lg font-semibold tracking-tight` |
+| **Card Title** | 16px | 1.4 | 600 | -0.01em | `text-base font-semibold` |
+| **Body** | 14px | 1.5 | 400 | normal | `text-sm font-normal` |
+| **Label / Control** | 14px | 1.4 | 500 | normal | `text-sm font-medium` |
+| **Caption / Badge** | 12px | 1.35 | 500–600 | normal | `text-xs font-medium` / `font-semibold` |
+| **Micro (Bottom Nav)** | 11px | 1.2 | 500 | normal | `text-[11px] font-medium` |
 
 ---
 
 ## 3. Spacing & Border Radius
 
-Use Tailwind's default spacing scale.
+Use Tailwind's standard spacing scale.
 
-| Token        | Value | Tailwind Class    |
-| ------------ | ----- | ----------------- |
-| **micro**    | 4px   | `gap-1` / `p-1`   |
-| **base**     | 8px   | `gap-2` / `p-2`   |
-| **standard** | 16px  | `gap-4` / `p-4`   |
-| **section**  | 32px  | `gap-8` / `p-8`   |
-| **macro**    | 64px  | `gap-16` / `p-16` |
+| Token | Value | Tailwind Class | Usage |
+| --- | --- | --- | --- |
+| **micro** | 4px | `gap-1` / `p-1` | Badge icon gap, compact stacks |
+| **base** | 8px | `gap-2` / `p-2` | Icon-to-label, tight groups |
+| **sm** | 12px | `gap-3` / `p-3` | List rows, compact cards, grid gaps |
+| **standard** | 16px | `gap-4` / `p-4` | Card padding, page horizontal padding (mobile) |
+| **section** | 24px | `gap-6` / `p-6` | Section rhythm, tablet/desktop card padding |
+| **macro** | 32px | `gap-8` / `p-8` | Major vertical sections |
 
 ### Component Defaults
 
-| Element              | Radius | Tailwind Class |
-| -------------------- | ------ | -------------- |
-| Checkboxes, tooltips | 6px    | `rounded-sm`   |
-| Inputs, buttons      | 8px    | `rounded-md`   |
-| Cards, dialogs       | 12px   | `rounded-lg`   |
-| Pills, avatars       | 9999px | `rounded-full` |
+| Element | Radius | Tailwind Class |
+| --- | --- | --- |
+| Progress bars, status badges, chips, avatars | 9999px | `rounded-full` |
+| Inputs, buttons, icon tiles | 12px | `rounded-xl` |
+| Cards, schedule blocks, dialogs, sheets | 16px | `rounded-2xl` |
+| Small tooltips, nested pills | 8px | `rounded-lg` |
 
 ---
 
-## 4. Layout & Global Alignment
+## 4. Layout & Navigation (Mobile-First)
 
-### Application Layout Map
+### Mobile Shell (`< 768px`)
 
 ```text
-┌──────────────┬─────────────────────────────┐
-│              │ Header                      │
-│   Sidebar    ├─────────────────────────────┤
-│              │                             │
-│              │ Main Content                │
-│              │                             │
-└──────────────┴─────────────────────────────┘
+┌─────────────────────────────┐
+│ Sticky Top Bar (56px)       │
+├─────────────────────────────┤
+│ Scrollable Content          │
+│ px-4 py-4 pb-24             │
+├─────────────────────────────┤
+│ Bottom Navigation (5 tabs)  │
+│ Home | Learn | Exams |      │
+│ Progress | Profile          │
+└─────────────────────────────┘
 ```
 
-### Global Alignment Rule
+### Desktop / Tablet Shell (`≥ 768px` / `≥ 1024px`)
 
-**CRITICAL:** The `<header>`, `<main>`, and `<footer>` must **all** share the exact same internal container width to prevent layout mismatch.
-
-**Global Container Class:** `max-w-7xl mx-auto w-full px-4 md:px-8`
-
-Do not let header content stretch to the edges of the screen while main content is boxed in the center. All left and right edges must perfectly align vertically.
-
----
-
-## 5. Responsive & Mobile Rules
-
-Design mobile-first. Mobile UI should not simply be a smaller desktop UI.
-
-### Breakpoints
-
-| Device  | Width      | Tailwind Prefix |
-| ------- | ---------- | --------------- |
-| Mobile  | `< 768px`  | (default)       |
-| Tablet  | `≥ 768px`  | `md:`           |
-| Desktop | `≥ 1024px` | `lg:`           |
-| Wide    | `≥ 1280px` | `xl:`           |
+- Expand gracefully into a centered container (`max-w-5xl` or `max-w-6xl mx-auto px-6 lg:px-8`) with a left navigation rail/sidebar (`lg:flex`) replacing the mobile bottom navigation.
+- Preserve single visual edge alignment between header and main content.
+- Never cram a 375px phone frame onto desktop or squeeze desktop tables onto mobile.
 
 ### Mobile Transformations
 
-- **Sidebar** → Sheet / Mobile Navigation
-- **Multi-column form** → Single column
-- **Large table** → Scroll / List / Detail
-- **Filter bar** → Filter Sheet
+- **Bottom Nav (mobile)** → Sidebar / Top Nav (desktop)
+- **2×2 KPI summary cards** → 4-column grid on desktop
+- **Horizontal day picker & card list** → Split schedule / calendar view on tablet/desktop
+- **Single-column MCQ exam runner** → Question canvas + question palette sidebar on desktop
+- **Tabs** → Underline style with `border-primary` active indicator; keep scrollable on narrow screens
 
-**Minimum comfortable touch target:** `44px`
+**Minimum comfortable touch target:** `44px` (`min-h-11` for primary CTAs, inputs, list items, and nav tabs).
+
+---
+
+## 5. Brand Mark
+
+- Rounded-square badge (`rounded-2xl`) with Indigo-to-Violet gradient (`bg-gradient-to-br from-primary to-violet-600`) and crisp white `GraduationCap` Lucide icon.
+- Wordmark: `StudentConnect` (`font-bold tracking-tight`) + subtitle `Student Portal` (`text-xs text-muted-foreground`).
+- When institute-specific branding is returned by the backend in future features, display the active institute logo/name alongside the portal identity.
 
 ---
 
 ## 6. Components
 
-### Buttons
+### Buttons (`components/ui/button.tsx`)
 
-Use shadcn/ui Button.
+- **Primary:** Solid `bg-primary text-primary-foreground hover:bg-primary/90`
+- **Secondary:** Outlined `border border-input bg-card text-primary hover:bg-primary-soft` (matches reference secondary button style)
+- **Soft / Tonal:** `bg-secondary text-secondary-foreground hover:bg-secondary/80`
+- **Ghost:** `hover:bg-muted text-foreground`
+- **Destructive:** `bg-destructive text-destructive-foreground hover:bg-destructive/90`
+- **Sizes:** `sm` (`h-9`), `default` (`h-11`, mobile-friendly `44px` default), `lg` (`h-12`), `icon` (`size-11`).
 
-- **sm:** `h-8` (32px)
-- **default:** `h-9` (36px)
-- **lg:** `h-10` (40px)
-- **icon:** `h-9 w-9` (36px square)
+### Inputs (`components/ui/input.tsx`)
 
-### Inputs
+- Height `h-11` (`44px`), `rounded-xl`, `bg-card` / `border-input`.
+- Support leading icon slot and trailing action slot (e.g., password visibility toggle).
+- Must clearly style: **Default**, **Focus** (`focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:border-primary`), **Disabled** (`opacity-50 cursor-not-allowed`), **Error** (`aria-invalid:border-destructive aria-invalid:ring-destructive/20`).
 
-Every input must support these states and have a visible focus ring:
+### Cards (`components/ui/card.tsx`)
 
-- **Default**
-- **Focus** (`ring-2 ring-ring`)
-- **Disabled** (`opacity-50 cursor-not-allowed`)
-- **Error** (`border-destructive`)
+- Default: `rounded-2xl border border-border bg-card text-card-foreground` + light-mode soft shadow (`shadow-xs dark:shadow-none`).
+- Hero / Highlight card: soft indigo tint gradient surface (`bg-gradient-to-br from-primary-soft to-violet-500/8 border-primary/15`).
+- KPI Summary tiles: soft pastel icon tile + label + `tabular-nums` metric value.
+
+### Badges / Status Pills (`components/ui/badge.tsx`)
+
+- `rounded-full px-2.5 py-1 text-xs font-semibold`
+- Variants: `default` (primary soft), `success` (Completed, Submitted, Evaluated, Passed), `warning` (Pending, Featured), `error` (Overdue, Due), `info` (Upcoming, Informational), `secondary` (Neutral).
+
+### Progress (`components/ui/progress.tsx`)
+
+- Track: `h-2 w-full overflow-hidden rounded-full bg-secondary`
+- Indicator: `h-full rounded-full bg-primary transition-all duration-300 ease-out` (plus `success` / `warning` / `error` variants if needed).
 
 ---
 
 ## 7. Motion & Elevation
 
-Keep motion subtle and fast. Respect `prefers-reduced-motion`.
+Keep motion subtle, crisp, and respect `prefers-reduced-motion`.
 
-- **Micro:** `duration-150 ease-in-out` (Hover/focus transitions)
-- **Macro:** `duration-200 ease-out` (Dialogs/popovers sliding in)
+- **Micro:** `duration-150 ease-in-out` (buttons, tabs, MCQ option selection)
+- **Macro:** `duration-200 ease-out` (sheets, modals, view transitions)
 
 ### Shadows (Light Mode Only)
 
-In Dark mode, rely on `border-border` to distinguish layers, not shadows.
+In Dark mode, rely on `border-border` and subtle surface luminance steps rather than drop shadows.
 
-- **Low:** `shadow-sm` (Buttons, inputs)
-- **Medium:** `shadow-md` (Dropdowns, menus)
-- **High:** `shadow-lg` (Dialogs, popovers)
+- **Low:** `shadow-xs` (cards, inputs)
+- **Medium:** `shadow-sm` (floating headers, active nav)
+- **High:** `shadow-lg` (dialogs, sheets, popovers)
 
 ---
 
 ## 8. Data States (Loading / Empty / Error)
 
-Every data-driven page MUST account for:
+Every data-driven screen MUST handle:
 
-- **Loading** → Use Skeletons (page level) or Spinners (inline actions)
-- **Empty** → Icon + Description + Primary Action to create
-- **Error** → Description of what failed + Recovery Action
+- **Loading** → Shimmering neutral skeletons matching card/row geometry (or inline spinner on action buttons).
+- **Empty** → Soft icon tile + concise explanation + clear primary action where applicable.
+- **Error** → Friendly message (mapped from `error.code`, never raw stack traces) + Retry action.
 
 ---
 
-## 9. AI Implementation Rule
+## 9. Formal vs. Practice Visual Distinction
 
-Before implementing UI, the AI must:
+Per `DECISIONS.md` `[003]`, visually distinguish **Formal Examinations / Official Results** from **Practice Tests / Practice Progress**:
+- Always show explicit context labels/badges (e.g., `Official Exam` vs. `Practice Test`) and never place formal grades and practice accuracy inside the same KPI number or trend chart.
 
-1. Read this `DESIGN.md`
-2. Check existing project components
-3. Use shadcn/ui and semantic tokens
-4. Implement Mobile Transformation Rules
-5. Verify Light + Dark mode functionality
+---
+
+## 10. AI Implementation Rule
+
+Before implementing any UI:
+
+1. Read `docs/DESIGN.md` and check `design/system/student-portal-reference.jpg`.
+2. Reuse `components/ui/` and `components/common/` primitives.
+3. Use semantic CSS-variable tokens only — zero raw hex colors in feature components.
+4. Design mobile-first with `44px` touch targets and clean desktop expansion.
+5. Verify Light, Dark, and System themes.
