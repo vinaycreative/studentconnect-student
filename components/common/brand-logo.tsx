@@ -42,7 +42,7 @@ export function BrandLogo({
     >
       <div
         className={cn(
-          "flex shrink-0 items-center justify-center bg-gradient-to-br from-primary to-brand-accent text-primary-foreground shadow-sm",
+          "flex shrink-0 items-center justify-center bg-linear-to-br from-primary to-brand-accent text-primary-foreground shadow-[0_6px_18px_color-mix(in_srgb,var(--primary)_32%,transparent)] dark:shadow-none",
           ICON_CONTAINER_STYLES[size]
         )}
         aria-hidden="true"

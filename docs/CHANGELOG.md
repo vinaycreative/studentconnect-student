@@ -18,6 +18,29 @@ Never edit old entries.
 
 **Feature**
 
+- `N/A` (Stage 3: Design System — Exact Reference Refinement)
+
+**Built**
+
+- Added semantic tokens `--primary-wash`, `--surface-subtle`, `--purple-soft`, and `--teal-soft` (with dark-mode counterparts) to `app/globals.css` and `docs/DESIGN.md`; updated `--background` (`#F5F6FB`) and `--border` (`#E5E8F1`).
+- Tuned `button.tsx` (primary Indigo shadow depth), `card.tsx` (subtle light elevation), `input.tsx` (`h-12`), `badge.tsx` (pill padding), and `progress.tsx` (`h-2.5` indigo-to-violet gradient fill).
+- Added reusable `components/common/brand-wave.tsx` for the layered lavender login/home wave.
+- Updated `app/page.tsx` to match the crisp white + lavender wave visual style of the reference.
+- Rebuilt `app/design-system/page.tsx` to directly mirror frame #10 (exact 4-swatch Color Palette with hex labels, 3-column `Aa` Inter typography panel, side-by-side Primary/Secondary buttons, Completed/Pending/Overdue pills, 72% progress bar) plus a full 10-frame gallery matching every screen in `design/system/student-portal-reference.jpg`.
+- Verified `npm run typecheck`, `npm run lint`, `npm run build`, and `next start` smoke checks (`/` → `200`, `/design-system` → `200`).
+
+**Decisions**
+
+- → `DECISIONS.md` `[003]`
+
+**Known bugs**
+
+- None. Live interactive browser verification remains blocked by missing Chrome `DevToolsActivePort`.
+
+## design-system — 2026-12-20
+
+**Feature**
+
 - `N/A` (Stage 3: Design System)
 
 **Built**

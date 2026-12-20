@@ -27,7 +27,11 @@ All colors are declared in `app/globals.css` with paired Light and Dark values. 
 | Card | `bg-card text-card-foreground` | `#FFFFFF` | `#121826` | Cards, panels, sheets |
 | Popover | `bg-popover text-popover-foreground` | `#FFFFFF` | `#121826` | Menus, dropdowns, toasts |
 | Primary | `bg-primary text-primary-foreground` | `#4F46E5` | `#6366F1` | Primary CTAs, active tabs/nav, progress fills, timers |
-| Primary Soft | `bg-primary-soft text-primary-soft-foreground` | `#EEF2FF` / `#3730A3` | `rgba(99,102,241,0.16)` / `#C7D2FE` | Next Lecture hero card, active schedule slot, selected MCQ option |
+| Primary Soft | `bg-primary-soft text-primary-soft-foreground` | `#EEF0FF` / `#3730A3` | `rgba(99,102,241,0.16)` / `#C7D2FE` | Next Lecture hero card, active schedule slot, selected MCQ option |
+| Primary Wash | `bg-primary-wash` | `#E2DDFF` | `rgba(124,58,237,0.24)` | Lavender gradient wave and hero card blend |
+| Surface Subtle | `bg-surface-subtle` | `#F5F6FA` | `#182032` | Inactive day pills, secondary schedule rows, MCQ idle options |
+| Purple Soft | `bg-purple-soft text-purple-soft-foreground` | `#F2EBFF` / `#7C3AED` | `rgba(139,92,246,0.16)` / `#C4B5FD` | Assignments icon/metric tile |
+| Teal Soft | `bg-teal-soft text-teal-soft-foreground` | `#E0F7F4` / `#0D9488` | `rgba(20,184,166,0.16)` / `#5EEAD4` | Secondary subject icon tile |
 | Secondary | `bg-secondary text-secondary-foreground` | `#F1F5F9` / `#0F172A` | `#1E293B` / `#F1F5F9` | Subtle tracks, secondary fills |
 | Muted | `bg-muted text-muted-foreground` | `#F1F5F9` / `#64748B` | `#1E293B` / `#94A3B8` | Supporting labels, metadata, inactive states |
 | Accent | `bg-accent text-accent-foreground` | `#EEF2FF` / `#3730A3` | `#1E293B` / `#E2E8F0` | Hover states, soft interactive highlights |

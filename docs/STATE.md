@@ -8,7 +8,7 @@
 
 - **Foundation:** READY (Standard Foundation dependencies, directory structure, `lib/`, providers, `Toaster`, and `ThemeModeSwitcher` configured and verified)
 - **Architecture:** READY (Project-specific architecture defined against `studentconnect-backend` @ `f6a01a4`; missing student API contracts explicitly marked `[PENDING BACKEND CONTRACT]`)
-- **Design System:** READY (`docs/DESIGN.md` derived from `design/system/student-portal-reference.jpg`; `Inter` + `#4F46E5` Indigo semantic tokens + Light/Dark/System theme + tuned `shadcn/ui` primitives + `/` root preview + `/design-system` showcase built; interactive Chrome click check blocked by missing Chrome `DevToolsActivePort`)
+- **Design System:** READY (`docs/DESIGN.md` derived from `design/system/student-portal-reference.jpg`; exact color tokens incl. `--primary-wash`/`--purple-soft`/`--teal-soft`/`--surface-subtle`, `BrandWave`, tuned `shadcn/ui` primitives, `/` wave preview, and `/design-system` 10-frame gallery built; interactive Chrome click check blocked by missing Chrome `DevToolsActivePort`)
 - **Project Status:** **PROJECT READY** (ready for product features as student-facing backend contracts become available)
 - **Active Branch:** `chore/project-setup`
 - **Current Task:** Design System (Stage 3)
