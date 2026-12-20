@@ -1,9 +1,9 @@
 # Student Portal API Contracts & Readiness Matrix
 
-**Source of Truth:** `vinaycreative/studentconnect-backend` @ `dev` (`f6a01a432009e993535272b540f1ab146811b4c0`)  
-**Audited Against:** Local checkout of `studentconnect-backend` verified equal to `origin/dev` via `git ls-remote`  
+**Source of Truth:** Local `studentconnect-backend` checkout on `feat/sp-be-03-student-auth-security-verification` (SP-BE-03 working-tree changes included)
+**Audited Against:** Backend routers, validators, middleware, and migrations in the local workspace. This documentation pass does not claim the working-tree-only SP-BE-03 changes are on `origin/dev`.
 **Audit Date:** 2026-12-20  
-**Scope:** Documentation only — no backend or Student Portal code was changed.
+**Scope:** Documentation only — no backend or Student Portal application code was changed.
 
 > **Important:** Student-facing endpoints documented here are verified directly against Express routers, Zod schemas, SQL migrations, RLS policies, and middleware in `studentconnect-backend`. CRM administrative endpoints (`/v1/institutes/:instituteId/*`) are **not** usable by students and are listed only as gap references.
 
@@ -37,19 +37,19 @@ Derived from `src/app.ts`, `src/middleware/error.middleware.ts`, `src/middleware
   - Rate limit exceeded → `429` `{ "error": { "code": "RATE_LIMIT_EXCEEDED", "message": "Too many requests, please try again later" } }` + `Retry-After` header
   - Unhandled / unmapped errors (including unmapped Postgres/RPC errors) → `500` `{ "error": { "code": "INTERNAL_ERROR", "message": "Internal server error" } }`
 - **Student Authentication Header:** `Authorization: Bearer <student_access_jwt>` (see [student-auth-and-context.md](./student-auth-and-context.md)).
-- **`lib/http.ts` Alignment:** The Student Portal Axios client automatically attaches `Authorization: Bearer <token>`, sets `withCredentials: true`, and validates/attaches `X-Institute-Id` on `/institutes/:uuid/` URLs. Note that the backend's current student routes read `:instituteId` from the URL path (not from `X-Institute-Id`), and `CORS_ORIGINS` must allow the `X-Institute-Id` header during preflight (`cors` defaults to reflecting `Access-Control-Request-Headers`).
+- **`lib/http.ts` Alignment:** The Student Portal Axios client automatically attaches `Authorization: Bearer <token>` and sets `withCredentials: true`. Student context APIs use `/v1/student/institutes/:instituteId/context`; `X-Institute-Id` is not required or used to authorize these routes. Cookie refresh additionally requires an `Origin` matching backend `CORS_ORIGINS`.
 
 ---
 
 ## Student-Facing API Readiness Matrix
 
-Classifications reflect actual student-accessible backend availability as of `f6a01a4`.
+Classifications reflect actual student-accessible backend availability in the local SP-BE-03 verification checkout.
 
-> **Cross-cutting caveat:** Zero modules are classified `READY` because **student authentication / token issuance (`/v1/auth/student/*`) does not exist**, so no real browser client can authenticate against any mounted `/v1/student/*` route today, and **zero authenticated integration tests** cover `/v1/student/*`.
+> **Cross-cutting caveat:** Student authentication, session management, institute discovery, and institute context are implemented and verified. Other Student Portal academic, financial, notification and assessment APIs remain at the readiness levels below; a working login does not imply those APIs are available.
 
 | # | Module | Status | Mounted Student Routes | Doc | Primary Gap / Blocker |
 |---|---|---|---|---|---|
-| 1 | Student auth, session management & institute context | `MISSING` | 0 (only `requireStudentAuth` middleware + DB tables) | [student-auth-and-context.md](./student-auth-and-context.md) | No `/v1/auth/student/*`, token issuance, refresh/logout, activation/reset, institute list/switch, or branding endpoint |
+| 1 | Student auth, session management & institute context | `READY` | 12 auth/context routes | [student-auth-and-context.md](./student-auth-and-context.md) | Shared identities without verified email have no institute-assisted recovery; see contract |
 | 2 | Student profile & digital ID card | `MISSING` | 0 | [missing-student-modules.md](./missing-student-modules.md#2-student-profile--digital-id-card) | CRM-only (`/students*`, `/student-id-cards*`); no student routes or RLS |
 | 3 | Course enrollments & batch information | `MISSING` | 0 | [missing-student-modules.md](./missing-student-modules.md#3-course-enrollments--batch-information) | CRM-only (`/admissions`, `/enrollments`, `/batches`, `/courses`, `/subjects`); no student routes or RLS |
 | 4 | Timetables, lectures & academic holidays | `MISSING` | 0 | [missing-student-modules.md](./missing-student-modules.md#4-timetables-lectures--academic-holidays) | CRM-only (`/timetables`, `/lectures`, `/holidays`); no student routes or RLS |
@@ -59,20 +59,18 @@ Classifications reflect actual student-accessible backend availability as of `f6
 | 8 | Assignments, submissions & evaluation feedback | `MISSING` | 0 | [missing-student-modules.md](./missing-student-modules.md#8-assignments-submissions--evaluation-feedback) | CRM-only; no student view/submit/feedback routes; no binary file transfer |
 | 9 | Offline examinations & published results | `MISSING` | 0 | [missing-student-modules.md](./missing-student-modules.md#9-offline-examinations--published-results) | CRM-only (`/academic-exams*`, `/students/:studentId/exam-results*`); no student schedule/result routes |
 | 10 | Online competitive exams & attempt management | `MISSING` | 0 | [student-practice-tests.md](./student-practice-tests.md#online-competitive-examinations--attempt-management-missing) | Schema + CRM config only; no start/resume/save/submit APIs, expiry worker, or official result integration; BE-15 unapproved |
-| 11 | Practice tests & answer review | `PARTIAL` | 4 read-only | [student-practice-tests.md](./student-practice-tests.md#practice-tests--answer-review-partial) | Read APIs exist; missing auth login and attempt start/save/submit write APIs; minor discovery/response quirks |
+| 11 | Practice tests & answer review | `PARTIAL` | 4 read-only | [student-practice-tests.md](./student-practice-tests.md#practice-tests--answer-review-partial) | Read APIs exist; attempt start/save/submit write APIs remain unavailable; minor discovery/response quirks |
 | 12 | Rankings, rewards & achievements | `PARTIAL` | 1 ranking + 3 achievement + 2 public | [rankings-rewards-achievements.md](./rankings-rewards-achievements.md) | Multi-institute bug + RLS `!inner` join bug on `GET /v1/student/achievements`; unmapped BE-19 error codes; missing online results & photo storage |
 | 13 | Academic performance & progress | `PARTIAL` | 1 (practice progress only) | [missing-student-modules.md](./missing-student-modules.md#13-academic-performance--progress) | Practice progress exists; formal `/academic-reports/*` is CRM-only with no student route |
-| 14 | Student notifications | `PARTIAL` | 5 | [student-notifications.md](./student-notifications.md) | RLS-backed APIs exist; missing auth login, `:instituteId` scoping/filter, `expires_at` filter, reminders & non-exam triggers |
+| 14 | Student notifications | `PARTIAL` | 5 | [student-notifications.md](./student-notifications.md) | RLS-backed APIs exist; `:instituteId` scoping/filter, `expires_at` filter, reminders & non-exam triggers remain unavailable |
 
 ---
 
-## Blockers Before Starting Student Authentication
+## Current Student Portal API Blockers
 
-1. **No student auth endpoints or credential lifecycle:** Implement `/v1/auth/student/*` (login, refresh cookie rotation, logout, session list/revoke, password setup/activation/reset/change, `me`, linked institutes list/switch, and `STUDENT_*` TTL/cookie env vars).
-2. **Institute context & branding discovery:** Provide a student-safe linked-institutes list and minimal institute branding endpoint so the portal can select/switch active institutes without requiring CRM permissions.
-3. **CORS configuration:** Add Student Portal dev/prod origin(s) to backend `CORS_ORIGINS`.
-4. **No authenticated student tests:** Zero tests in `tests/` authenticate with a student JWT (only a single unauthenticated `401` check on `/rankings`). Add end-to-end tests covering multi-institute isolation, token expiry/revocation, and RLS behavior before relying on mounted `/v1/student/*` routes.
-5. **Known defects on mounted `/v1/student/*` routes:**
+1. **Deployment CORS configuration:** Add the Student Portal development and production origins to backend `CORS_ORIGINS`. Cookie refresh requires an exact allowed `Origin`; this is configuration, not an API code change.
+2. **Shared identity recovery:** Institute-assisted recovery is blocked for identities linked to multiple institutes. A shared identity with no verified email currently has no recovery channel.
+3. **Other portal modules:**
    - `GET /v1/student/achievements` omits `:instituteId` and uses `.maybeSingle()` on `students` (breaks multi-institute identities with `500 ACHIEVEMENT_HISTORY_FAILED`).
    - `GET /v1/student/achievements` uses `userDb(token)` with `!inner` joins on `academic_exam_ranking_entries`, `academic_exam_rankings`, and `academic_exams` — **none** of which have student RLS `SELECT` policies (returns `[]` for real student JWTs).
    - `POST`/`DELETE /v1/student/achievements/:achievementId/consent` and `GET /v1/public/institutes/:identifier/achievements*` pass Postgres error codes to `mapAcademicPgError`, which does not map BE-19 codes — returning `500 INTERNAL_ERROR` instead of `400`/`403`/`404`/`409`.

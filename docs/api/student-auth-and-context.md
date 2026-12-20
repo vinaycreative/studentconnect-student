@@ -1,98 +1,280 @@
-# Student Authentication, Session Management & Institute Context
+# Student Authentication, Sessions & Institute Context
 
-**Status:** `MISSING`  
-**Backend Source:** `src/middleware/student-auth.middleware.ts`, `src/middleware/auth-helpers.ts`, `src/utils/jwt.ts`, `supabase/migrations/20261217200000_be16_online_exam_attempts.sql`, `supabase/migrations/20261217200005_be17_student_identity_multitenancy.sql`, `src/config/env.ts`
+**Status:** Implemented in backend SP-BE-01/SP-BE-02/SP-BE-03. This is the contract for the mounted routes under `/v1/auth/student` and `/v1/student`.
 
----
+## Common request and response rules
 
-## What Exists Today
+- Private requests use `Authorization: Bearer <student-access-token>`. Access tokens are student-scoped and cannot authenticate institute or platform APIs.
+- Paths use the exact backend route shown below. Institute context is selected in the URL path; do not send `X-Institute-Id` or a client-selected `student_id` as an authorization substitute.
+- Successful responses are wrapped in `{ "data": ... }`. Errors are `{ "error": { "code": "...", "message": "..." } }`.
+- Request schemas reject invalid or missing fields with `400 VALIDATION_ERROR`.
+- There is no public student registration, separate switch-token API, phone-number login, or dedicated all-session revocation route (password reset revokes all sessions).
 
-### 1. Database Schema
+## Account activation and initial password
 
-- **`public.student_auth`** (RLS enabled, `REVOKE ALL` from `anon, authenticated`):
-  - `id uuid PK`
-  - `login_code text NOT NULL UNIQUE`
-  - `email text UNIQUE` (nullable)
-  - `phone text UNIQUE` (nullable)
-  - `password_hash text` (nullable)
-  - `status text NOT NULL DEFAULT 'pending'` (`pending` | `active` | `disabled`)
-  - `last_login_at timestamptz`
-  - `created_at`, `updated_at timestamptz`
-- **`public.student_auth_sessions`** (RLS enabled, `REVOKE ALL` from `anon, authenticated`):
-  - `id uuid PK`
-  - `auth_id uuid NOT NULL REFERENCES student_auth(id) ON DELETE CASCADE`
-  - `refresh_token_hash text NOT NULL UNIQUE`
-  - `created_at`, `last_used_at`, `expires_at timestamptz` (`expires_at > created_at`)
-  - `revoked_at timestamptz`
-- **Multi-institute profile link** (`20261217200005_be17_student_identity_multitenancy.sql`):
-  - `public.students.auth_id uuid REFERENCES public.student_auth(id) ON DELETE SET NULL`
-  - Partial unique index: `uq_students_institute_auth_id ON public.students(institute_id, auth_id) WHERE auth_id IS NOT NULL`
-  - One global `student_auth` identity can link to active/inactive student profiles across multiple institutes (at most one per institute).
+Institute staff create the pending account through the CRM account-management API. That operation is documented in the CRM repository's `docs/api/students.md`. The Student Portal does not provision or link accounts itself.
 
-### 2. Reusable Middleware (`requireStudentAuth`)
-
-Verifies `Authorization: Bearer <token>` using `HS256` JWT verification against `env.SUPABASE_JWT_SECRET` (Supabase-compatible JWT strategy) and checks the active session row via `adminDb()`.
-
-**Required JWT Claims:**
+**POST `/v1/auth/student/activate`** — public, rate-limited, no bearer token.
 
 ```json
 {
-  "sub": "<student_auth.id UUID>",
-  "role": "authenticated",
-  "aud": "authenticated",
-  "iss": "studentconnect:student-auth",
-  "session_id": "<student_auth_sessions.id UUID>",
-  "exp": 1700000900,
-  "app_metadata": {
-    "actor_type": "student"
+  "token": "<activation-credential>",
+  "password": "A-long-student-password"
+}
+```
+
+`token` is at least 20 characters; `password` is 10–128 characters. The initial credential expires after 24 hours and is single-use. Success returns `200 { "data": { "activated": true } }`; activation does not create a session. Continue to login with the issued login code or verified email and chosen password.
+
+Errors: `400 ACTIVATION_INVALID` for unknown, expired, or used credential; `400 VALIDATION_ERROR` for invalid input; `429 RATE_LIMIT_EXCEEDED` when limited.
+
+## Login and token lifecycle
+
+### Login
+
+**POST `/v1/auth/student/login`** — public, rate-limited.
+
+```json
+{
+  "identifier": "SC7A9E...",
+  "password": "A-long-student-password"
+}
+```
+
+`identifier` is a login code or email (trimmed, 1–320 characters). Email login is accepted only after email verification. Phone login is not supported. Password must be nonempty and at most 128 characters for login.
+
+Response `200`:
+
+```json
+{
+  "data": {
+    "access_token": "<student-jwt>",
+    "token_type": "Bearer",
+    "expires_in": 900,
+    "refresh_token": "<opaque-refresh-token>",
+    "session": {
+      "id": "<session-uuid>",
+      "expires_at": "2027-01-19T12:00:00.000Z"
+    },
+    "account": {
+      "id": "<student-auth-uuid>",
+      "login_code": "SC7A9E...",
+      "email": "student@example.com"
+    }
   }
 }
 ```
 
-- `aud` may be the string `"authenticated"` or an array containing `"authenticated"`.
-- Populates `req.studentAuth = { authId: claims.sub, sessionId: claims.session_id, accessToken: token }`.
-- Does **not** populate `instituteId` or require `X-Institute-Id`. Institute-scoped routes currently take `:instituteId` in the URL path and look up `students(auth_id, institute_id, status='active')`.
+The backend also sets the refresh cookie described below. `401 INVALID_CREDENTIALS` covers unknown identifier, wrong password, inactive account, or unverified email. `429 RATE_LIMIT_EXCEEDED` is possible.
 
-**Middleware Error Responses (`401`):**
+### Refresh and rotation
 
-| Code | Condition |
-|---|---|
-| `UNAUTHENTICATED` | Missing `Authorization` header |
-| `INVALID_TOKEN` | Non-Bearer scheme, malformed/bad signature, wrong `iss`/`aud`/claims, or DB lookup error on `student_auth_sessions` |
-| `TOKEN_EXPIRED` | JWT `exp` claim elapsed |
-| `SESSION_INVALID` | Session row missing or `session.auth_id !== claims.sub` |
-| `SESSION_REVOKED` | `session.revoked_at !== null` |
-| `SESSION_EXPIRED` | `session.expires_at <= now` |
-| `ACCOUNT_DISABLED` | `student_auth.status !== 'active'` |
+**POST `/v1/auth/student/refresh`** — no bearer token. Use either the JSON token or the cookie:
 
-> **Security isolation:** Student JWTs use issuer `studentconnect:student-auth` and `app_metadata.actor_type = 'student'`, strictly isolated from institute staff auth (`requireInstituteAuth`) and platform admin auth (`requirePlatformAuth`).
+```json
+{ "refresh_token": "<opaque-refresh-token>" }
+```
 
----
+If `refresh_token` is omitted, the backend reads the `sc_student_refresh` cookie. Success `200` returns the same token fields as login except `account`, sets a newly rotated cookie, and invalidates the submitted refresh credential. The default refresh lifetime is 30 days. An expired, revoked, or invalid credential returns `401 INVALID_SESSION`; replay of a previously consumed credential returns `401 REFRESH_REUSE_DETECTED` and revokes active sessions.
 
-## What Is Missing (Required Before Auth Feature Can Start)
+### Cookie, CORS and CSRF
 
-No `/v1/auth/student/*` router is mounted in `src/app.ts`.
+The refresh cookie defaults to `sc_student_refresh` and has `HttpOnly`, `SameSite=Lax`, path `/v1/auth/student`, 30-day max age, and `Secure` in production. Cookie name can be changed with backend `STUDENT_REFRESH_COOKIE_NAME`.
 
-| Missing Capability | Notes / Reference Pattern |
-|---|---|
-| Student login | `POST /v1/auth/student/login` — verify `login_code` / `email` / `phone` + password; issue short-lived student access JWT + HttpOnly refresh cookie |
-| Token refresh & rotation | `POST /v1/auth/student/refresh` — rotate refresh token hash in `student_auth_sessions` (backend has `buildRefreshCookieOptions` in `src/utils/http.ts`; compare with `/v1/auth/institute/refresh`) |
-| Logout | `POST /v1/auth/student/logout` — revoke current session & clear refresh cookie |
-| Session management | `GET /v1/auth/student/sessions`, `DELETE /v1/auth/student/sessions/:sessionId`, `DELETE /v1/auth/student/sessions` |
-| Account activation & linking | Provision `student_auth` from CRM student profile, send activation/invite token, verify & set initial password (`pending` → `active`) |
-| Forgot / reset / change password | Tokenized reset + authenticated password change (revoking other sessions as policy requires) |
-| Current identity & institute list | `GET /v1/auth/student/me` returning `student_auth` info plus all linked active institute profiles (`student_id`, `institute_id`, `institute_name`, `slug`, `code`, branding summary, `status`) |
-| Institute context & switch | Optional `POST /v1/auth/student/switch` or stateless `:instituteId` routing backed by server-side profile membership validation |
-| Institute branding endpoint | Public or student-scoped endpoint for institute logo/colors/name/contact metadata (currently no branding endpoint exists for students) |
-| Environment configuration | `src/config/env.ts` only has `INSTITUTE_*` and `PLATFORM_*` TTL/cookie/URL settings — no `STUDENT_ACCESS_TOKEN_TTL_SECONDS`, `STUDENT_REFRESH_TOKEN_TTL_SECONDS`, `STUDENT_REFRESH_COOKIE_NAME`, activation/reset TTLs, or base URLs |
-| Automated tests | Zero integration tests for student JWT issuance, refresh, revocation, disabled accounts, or multi-institute switching |
+For cross-origin cookie requests, configure the exact Student Portal origin in backend `CORS_ORIGINS`; requests must use credentials so the browser stores/sends the cookie. When refresh uses the cookie, the backend additionally requires an `Origin` header exactly matching an entry in `CORS_ORIGINS`, otherwise `403 CSRF_ORIGIN_REJECTED`. A JSON-body `refresh_token` does not use this ambient-cookie Origin check. CORS configuration is deployment-owned; an unconfigured origin cannot use credentialed cross-origin requests. Do not expose refresh tokens in URLs or logs.
 
----
+### Logout and sessions
 
-## Multi-Institute Design Notes
+**POST `/v1/auth/student/logout`** — bearer required, no body. Revokes the current session and clears the refresh cookie. Returns `200 { "data": { "logged_out": true } }`.
 
-- `student_auth` is global; `students` is tenant-scoped (`unique(institute_id, auth_id)`).
-- Always scope institute-specific queries by `:instituteId` and resolve the active `students` row server-side using `(auth_id = req.studentAuth.authId, institute_id = :instituteId, status = 'active')`.
-- Never trust client-supplied `student_id`.
-- `requireStudentAuth` does **not** currently read `X-Institute-Id`, even though `lib/http.ts` sends `X-Institute-Id` on `/institutes/:uuid/` requests. Confirm whether future student endpoints will standardize on path `:instituteId`, `X-Institute-Id`, or both.
-- Backend `CORS_ORIGINS` must include Student Portal origins so HttpOnly refresh cookies (`withCredentials: true`) work cross-origin in dev/prod.
+**GET `/v1/auth/student/sessions`** — bearer required. Returns all sessions for the current identity, newest first:
+
+```json
+{
+  "data": {
+    "sessions": [
+      {
+        "id": "<session-uuid>",
+        "ip_address": "127.0.0.1",
+        "user_agent": "...",
+        "created_at": "...",
+        "last_used_at": null,
+        "expires_at": "...",
+        "revoked_at": null
+      }
+    ]
+  }
+}
+```
+
+`last_used_at` can be null; revoked and expired sessions remain in the list.
+
+**DELETE `/v1/auth/student/sessions/:sessionId`** — bearer required; `sessionId` must be a UUID. Revokes only a session owned by the authenticated identity. Returns `200 { "data": { "revoked": true } }`, including if no active matching session was found. This route does not clear the current browser cookie; use logout for the current session.
+
+## Authenticated identity
+
+**GET `/v1/auth/student/me`** — bearer required.
+
+```json
+{
+  "data": {
+    "auth_id": "<student-auth-uuid>",
+    "memberships": [
+      {
+        "id": "<student-profile-uuid>",
+        "institute_id": "<institute-uuid>",
+        "student_code": "STU-001",
+        "first_name": "Asha",
+        "last_name": "Rao",
+        "status": "active"
+      }
+    ]
+  }
+}
+```
+
+Only active student profiles are returned. Institute names, branding, and portal eligibility are returned by institute discovery.
+
+## Password change and recovery
+
+### Change password
+
+**POST `/v1/auth/student/change-password`** — bearer required.
+
+```json
+{
+  "current_password": "Current-long-password",
+  "new_password": "New-long-password"
+}
+```
+
+New password must be 10–128 characters. Success returns `200 { "data": { "changed": true } }`. The current session stays active; other sessions are revoked atomically. Wrong current password returns `401 INVALID_CREDENTIALS`.
+
+### Verified-email recovery
+
+**POST `/v1/auth/student/forgot-password`** — public, rate-limited.
+
+```json
+{ "email": "student@example.com" }
+```
+
+Email must be valid and at most 320 characters. The route always returns `200 { "data": { "sent": true } }` to avoid account enumeration. A message is sent only for a matching verified email. The reset credential expires after one hour.
+
+**POST `/v1/auth/student/reset-password`** — public, rate-limited.
+
+```json
+{
+  "token": "<single-use-reset-credential>",
+  "password": "New-long-password"
+}
+```
+
+Token is at least 20 characters; password is 10–128 characters. Success returns `200 { "data": { "reset": true } }`. The credential is consumed once and all active sessions are revoked atomically. Invalid, expired, or reused credential returns `400 RESET_INVALID`.
+
+Institute-assisted recovery is a CRM endpoint and returns a credential for this same reset route. It is unavailable for shared identities and for identities with verified email. Therefore a shared identity without verified email has no recovery path through current APIs; another approved proof/recovery channel is not implemented.
+
+## Institute discovery and context
+
+### Discover memberships
+
+**GET `/v1/student/institutes`** — bearer required.
+
+```json
+{
+  "data": {
+    "institutes": [
+      {
+        "institute_id": "<institute-uuid>",
+        "institute_name": "Example Institute",
+        "logo_url": "https://.../logo.png",
+        "student_id": "<institute-student-profile-uuid>",
+        "student_code": "STU-001",
+        "membership_status": "active",
+        "portal_access_eligible": true
+      }
+    ]
+  }
+}
+```
+
+This can include active or restricted linked profiles. `portal_access_eligible` is true only when the profile and institute are active and the current subscription permits `student_portal.enabled`. An empty membership set returns an empty array. Discovery does not grant access to context by itself.
+
+### Resolve or switch context
+
+**GET `/v1/student/institutes/:instituteId/context`** — bearer required; `instituteId` must be a UUID. Switching institute means requesting this route with another listed `institute_id`; there is no state-changing switch endpoint. Backend resolves the student profile from the authenticated identity plus institute ID. Never accept a client-supplied student or branch ID as proof of membership.
+
+Response `200`:
+
+```json
+{
+  "data": {
+    "institute": {
+      "id": "<institute-uuid>",
+      "name": "Example Institute",
+      "timezone": "Asia/Kolkata",
+      "branding": {
+        "logo_url": "https://.../logo.png",
+        "primary_color": "#123456",
+        "secondary_color": "#234567",
+        "accent_color": "#345678"
+      }
+    },
+    "student": {
+      "id": "<institute-student-profile-uuid>",
+      "student_code": "STU-001",
+      "first_name": "Asha",
+      "last_name": "Rao",
+      "photo_url": null
+    },
+    "enrollments": [
+      {
+        "enrollment_id": "<enrollment-uuid>",
+        "enrollment_code": "ENR-001",
+        "status": "active",
+        "course": { "id": "<uuid>", "code": "MATH", "name": "Mathematics", "status": "active" },
+        "branch": { "id": "<uuid>", "code": "MAIN", "name": "Main", "status": "active" },
+        "batches": [
+          {
+            "assignment_id": "<assignment-uuid>",
+            "roll_number": "R-01",
+            "batch": { "id": "<uuid>", "code": "B1", "name": "Morning", "status": "active" }
+          }
+        ]
+      }
+    ],
+    "entitlements": [
+      { "feature_key": "student_portal.enabled", "is_enabled": true, "limit_value": null, "unlimited": false }
+    ]
+  }
+}
+```
+
+Only active and on-hold enrollments are included. Batch assignments are included when their date range contains the institute-local current date. Branding is allow-listed to logo URL and the three color fields; private institute settings are not returned. Entitlements are restricted to `student_portal.enabled`, `academic.enabled`, `fees.enabled`, and `website.enabled` when present in the effective subscription snapshot.
+
+Context errors:
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | Invalid `instituteId` |
+| 401 | `UNAUTHENTICATED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `SESSION_INVALID`, `SESSION_REVOKED`, `SESSION_EXPIRED`, `ACCOUNT_DISABLED`, `MEMBERSHIP_INACTIVE` | Missing/invalid student authentication, session, account, or all active memberships |
+| 403 | `STUDENT_MEMBERSHIP_RESTRICTED` | This institute's student profile is inactive/restricted |
+| 403 | `INSTITUTE_UNAVAILABLE` | Institute is not active |
+| 403 | `SUBSCRIPTION_REQUIRED` | Institute business operations are not enabled |
+| 403 | `STUDENT_PORTAL_DISABLED` | Effective subscription does not enable Student Portal |
+| 404 | `STUDENT_MEMBERSHIP_NOT_FOUND` | Identity is not linked to this institute |
+| 500 | `STUDENT_CONTEXT_LOOKUP_FAILED` | Context records could not be loaded |
+| 503 | `ENTITLEMENT_LOOKUP_FAILED` | Subscription entitlement service could not verify access |
+
+The global student authentication identity can be linked to separate institute-specific student profiles. Restricting one profile does not disable another active membership, although student-authenticated routes require at least one active membership globally.
+
+## Common authentication and rate-limit errors
+
+Private endpoints can return `401 INVALID_TOKEN` (missing/malformed/wrong student token or session lookup failure), `401 TOKEN_EXPIRED`, `401 SESSION_INVALID`, `401 SESSION_REVOKED`, `401 SESSION_EXPIRED`, `401 ACCOUNT_DISABLED`, or `401 MEMBERSHIP_INACTIVE`. Student tokens must use the student issuer and claims; staff/platform tokens are not accepted.
+
+Login, refresh, activation, forgot-password, and reset-password use an in-process rate limit of 10 requests per IP and route per 15 minutes. Excess requests return `429 RATE_LIMIT_EXCEEDED` with `Retry-After`. Deployments with multiple API processes need shared rate-limit infrastructure for cluster-wide enforcement; the current implementation is per process.
+
+## Not available
+
+- Public student registration or email/phone identity auto-linking.
+- Phone login, student switch endpoint, student profile edit APIs, or an all-session revoke route.
+- Institute-assisted recovery for shared identities; especially no current recovery option for a shared identity without verified email.
+- Student Portal write APIs for academics, fees, or other product areas beyond the implemented authentication, membership/context, and existing explicitly documented read APIs.
