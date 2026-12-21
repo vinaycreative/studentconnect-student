@@ -178,18 +178,32 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
       toast.success(`Switched to ${result.context.institute.name}`)
 
       // Ensure the student isn't stranded on a section disabled for the new institute.
-      const activeItem = getActiveNavItem(pathname)
-      if (activeItem?.requiredEntitlement) {
-        const stillEntitled = result.context.entitlements.some(
-          (item) =>
-            item.feature_key === activeItem.requiredEntitlement &&
-            item.is_enabled
+      const isFeesRoute =
+        pathname === "/fees" || pathname.startsWith("/fees/")
+      if (isFeesRoute) {
+        const feesStillEnabled = result.context.entitlements.some(
+          (item) => item.feature_key === "fees.enabled" && item.is_enabled
         )
-        if (!stillEntitled) {
+        if (!feesStillEnabled) {
           toast.info(
-            `${activeItem.label} is not enabled for ${result.context.institute.name}.`
+            `Fees & Billing is not enabled for ${result.context.institute.name}.`
           )
           router.replace("/home")
+        }
+      } else {
+        const activeItem = getActiveNavItem(pathname)
+        if (activeItem?.requiredEntitlement) {
+          const stillEntitled = result.context.entitlements.some(
+            (item) =>
+              item.feature_key === activeItem.requiredEntitlement &&
+              item.is_enabled
+          )
+          if (!stillEntitled) {
+            toast.info(
+              `${activeItem.label} is not enabled for ${result.context.institute.name}.`
+            )
+            router.replace("/home")
+          }
         }
       }
     },

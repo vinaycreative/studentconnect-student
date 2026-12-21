@@ -6,6 +6,7 @@ import {
   BookOpenIcon,
   ClipboardListIcon,
   UserIcon,
+  WalletIcon,
 } from "lucide-react"
 
 import {
@@ -51,6 +52,14 @@ const QUICK_ACTIONS: readonly QuickActionItem[] = [
     icon: BarChart3Icon,
     toneClass: "bg-teal-soft text-teal-soft-foreground",
     requiredEntitlement: "academic.enabled",
+  },
+  {
+    href: "/fees",
+    label: "Fees",
+    subtitle: "Balances & receipts",
+    icon: WalletIcon,
+    toneClass: "bg-warning-soft text-warning-soft-foreground",
+    requiredEntitlement: "fees.enabled",
   },
   {
     href: "/profile",

@@ -1,7 +1,9 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { ArrowRightIcon, WalletIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -36,7 +38,9 @@ export function StudentProfileView() {
     institute,
     student,
     enrollments,
+    hasEntitlement,
   } = useActiveInstituteContext()
+  const feesEnabled = hasEntitlement("fees.enabled")
 
   const canQueryInstitute = Boolean(
     activeInstituteId && institute && student && !isTransitioning
@@ -132,8 +136,36 @@ export function StudentProfileView() {
           />
         </div>
 
-        {/* Secondary column: Account Security, Sessions & Preferences */}
+        {/* Secondary column: Fees link (if enabled), Account Security, Sessions & Preferences */}
         <div className="space-y-4 lg:col-span-5">
+          {feesEnabled ? (
+            <Link
+              href="/fees"
+              className="group flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-[0_2px_10px_rgba(15,23,42,0.035)] transition-colors outline-none hover:border-primary/35 focus-visible:ring-2 focus-visible:ring-ring dark:shadow-none"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <div
+                  className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground"
+                  aria-hidden="true"
+                >
+                  <WalletIcon className="size-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-foreground group-hover:text-primary">
+                    Fees, Installments &amp; Receipts
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    View balances, schedules, payments, and receipts
+                  </p>
+                </div>
+              </div>
+              <ArrowRightIcon
+                className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                aria-hidden="true"
+              />
+            </Link>
+          ) : null}
+
           <ChangePasswordCard />
 
           <ActiveSessionsCard
