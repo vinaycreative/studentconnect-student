@@ -12,6 +12,7 @@ import {
   CalendarDaysIcon,
   CalendarOffIcon,
   ClockIcon,
+  FileCheck2Icon,
   FolderOpenIcon,
   LayersIcon,
   UserRoundIcon,
@@ -56,6 +57,7 @@ import {
   mapLearnError,
   resolveSafeTimeZone,
 } from "@/features/learn/utils"
+import { CourseAssignmentsSection } from "@/features/assignments/components/course-assignments-section"
 import { CourseMaterialsSection } from "@/features/materials/components/course-materials-section"
 import { cn } from "@/lib/utils"
 
@@ -258,6 +260,16 @@ export function CourseDetailView({ courseId }: { courseId: string }) {
                 >
                   <FolderOpenIcon className="size-3.5" aria-hidden="true" />
                   <span>Materials</span>
+                </Link>
+                <Link
+                  href={`/learn/assignments?course=${encodeURIComponent(detail.course.id)}`}
+                  className={buttonVariants({
+                    variant: "outline",
+                    size: "sm",
+                  })}
+                >
+                  <FileCheck2Icon className="size-3.5" aria-hidden="true" />
+                  <span>Assignments</span>
                 </Link>
               </div>
             </CardContent>
@@ -513,6 +525,14 @@ export function CourseDetailView({ courseId }: { courseId: string }) {
                   )}
                 </CardContent>
               </Card>
+
+              {/* Assignments for this course (reuses shared SP-10 assignments module) */}
+              <CourseAssignmentsSection
+                instituteId={activeInstituteId}
+                courseId={detail.course.id}
+                timeZone={effectiveTimeZone}
+                enabled={canQuery && detailQuery.isSuccess}
+              />
 
               {/* Academic Materials for this course (reuses shared SP-09 materials module) */}
               <CourseMaterialsSection

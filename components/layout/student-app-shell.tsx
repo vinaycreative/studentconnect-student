@@ -16,6 +16,7 @@ import { getActiveNavItem, getVisibleNavItems } from "@/config/navigation"
 import { AppHeader } from "@/components/layout/app-header"
 import { BottomNav } from "@/components/layout/bottom-nav"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
+import { useDashboardNotificationUnreadCount } from "@/features/dashboard/hooks/use-dashboard-data"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -149,6 +150,12 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
     () => getVisibleNavItems(hasEntitlement),
     [hasEntitlement]
   )
+
+  const unreadCountQuery = useDashboardNotificationUnreadCount(
+    activeInstituteId,
+    Boolean(activeInstituteId) && !isTransitioning && Boolean(context)
+  )
+  const unreadNotificationCount = unreadCountQuery.data?.unread_count ?? 0
 
   const handleViewAllInstitutes = React.useCallback(() => {
     clearInstituteSelection({ skipAutoSelectOnce: true })
@@ -293,13 +300,18 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
       </a>
 
       <SidebarNav
-        items={visibleNavItems}
         institute={institute}
+        student={student}
+        account={account}
         eligibleMemberships={eligibleMemberships}
         isTransitioning={isTransitioning}
         switchingInstituteId={switchingInstituteId}
+        isLoggingOut={logoutMutation.isPending}
+        unreadNotificationCount={unreadNotificationCount}
+        hasEntitlement={hasEntitlement}
         onSwitchInstitute={(id) => void handleSwitchInstitute(id)}
         onViewAllInstitutes={handleViewAllInstitutes}
+        onLogout={() => void handleLogout()}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -311,6 +323,7 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
           isTransitioning={isTransitioning}
           switchingInstituteId={switchingInstituteId}
           isLoggingOut={logoutMutation.isPending}
+          unreadNotificationCount={unreadNotificationCount}
           onSwitchInstitute={(id) => void handleSwitchInstitute(id)}
           onViewAllInstitutes={handleViewAllInstitutes}
           onLogout={() => void handleLogout()}

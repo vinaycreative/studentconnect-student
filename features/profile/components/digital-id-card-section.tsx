@@ -111,7 +111,11 @@ export function DigitalIdCardSection({
   )
 
   return (
-    <Card aria-labelledby="digital-id-card-title">
+    <Card
+      id="digital-id-card"
+      className="scroll-mt-20"
+      aria-labelledby="digital-id-card-title"
+    >
       <CardHeader>
         <div className="flex items-center gap-2.5">
           <div
