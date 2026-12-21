@@ -17,17 +17,19 @@ import {
   ListChecksIcon,
   MessageSquareTextIcon,
   MinusCircleIcon,
+  PlayIcon,
   ShieldCheckIcon,
   UsersIcon,
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   DashboardSectionError,
   DashboardSectionSkeleton,
 } from "@/features/dashboard/components/section-state"
+import { ExamStartDialog } from "@/features/exams/components/exam-start-dialog"
 import {
   ExamAvailabilityBadge,
   ExamParticipationBadge,
@@ -101,6 +103,7 @@ function ExamDetailContent({
   const exam = detailQuery.data
 
   const [nowMs, setNowMs] = React.useState(() => Date.now())
+  const [startDialogOpen, setStartDialogOpen] = React.useState(false)
   const refetchedTargetRef = React.useRef<string | null>(null)
 
   const countdownTarget = React.useMemo(() => {
@@ -679,9 +682,11 @@ function ExamDetailContent({
                   countdown={countdown}
                   timeZone={timeZone}
                   integrationReason={integrationPoint?.reason ?? ""}
-                  eligibleForFutureAttempt={
+                  eligibleForAttempt={
                     integrationPoint?.eligibleForFutureAttempt ?? false
                   }
+                  isInProgress={integrationPoint?.isInProgress ?? false}
+                  onStartOrResume={() => setStartDialogOpen(true)}
                 />
               ) : (
                 <OfflineStatusBox
@@ -773,6 +778,18 @@ function ExamDetailContent({
           Back
         </Link>
       </div>
+
+      {/* SP-12 Online Examination Start / Resume Confirmation Modal */}
+      {isOnline ? (
+        <ExamStartDialog
+          open={startDialogOpen}
+          onOpenChange={setStartDialogOpen}
+          instituteId={instituteId}
+          exam={exam}
+          instructionLines={instructionLines}
+          onRefreshExam={() => void detailQuery.refetch()}
+        />
+      ) : null}
     </div>
   )
 }
@@ -782,13 +799,17 @@ function OnlineStatusBox({
   countdown,
   timeZone,
   integrationReason,
-  eligibleForFutureAttempt,
+  eligibleForAttempt,
+  isInProgress,
+  onStartOrResume,
 }: {
   exam: StudentExam
   countdown: { label: string; expired: boolean } | null
   timeZone: string
   integrationReason: string
-  eligibleForFutureAttempt: boolean
+  eligibleForAttempt: boolean
+  isInProgress: boolean
+  onStartOrResume: () => void
 }) {
   const isUpcoming = exam.availability_status === "upcoming"
   const isAvailableOrActive =
@@ -868,13 +889,15 @@ function OnlineStatusBox({
           <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
             {integrationReason}
           </p>
-          {eligibleForFutureAttempt ? (
-            <Badge
-              variant="secondary"
-              className="mt-3 rounded-md px-2.5 py-1 text-[11px] font-medium"
+          {eligibleForAttempt || isInProgress ? (
+            <Button
+              type="button"
+              onClick={onStartOrResume}
+              className="mt-4 h-11 w-full"
             >
-              Attempt runner coming in next release
-            </Badge>
+              <PlayIcon className="size-4" aria-hidden="true" />
+              <span>{isInProgress ? "Resume Exam" : "Start Exam"}</span>
+            </Button>
           ) : null}
         </>
       )}

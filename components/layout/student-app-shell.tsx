@@ -78,6 +78,8 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
     return query ? `${pathname}?${query}` : pathname
   }, [pathname, searchParams])
 
+  const isExamAttemptRoute = /^\/exams\/[^/]+\/attempt(?:\/|$)/.test(pathname)
+
   // Re-apply institute branding whenever branding payload or Light/Dark mode changes.
   React.useEffect(() => {
     if (institute?.branding) {
@@ -153,7 +155,10 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
 
   const unreadCountQuery = useDashboardNotificationUnreadCount(
     activeInstituteId,
-    Boolean(activeInstituteId) && !isTransitioning && Boolean(context)
+    Boolean(activeInstituteId) &&
+      !isTransitioning &&
+      Boolean(context) &&
+      !isExamAttemptRoute
   )
   const unreadNotificationCount = unreadCountQuery.data?.unread_count ?? 0
 
@@ -287,6 +292,30 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
           </CardContent>
         </Card>
       </main>
+    )
+  }
+
+  if (isExamAttemptRoute) {
+    return (
+      <div className="min-h-dvh bg-background">
+        <div key={institute.id} className="min-h-dvh w-full">
+          {isTransitioning ? (
+            <div
+              className="flex min-h-dvh items-center justify-center gap-2.5 text-sm text-muted-foreground"
+              role="status"
+              aria-live="polite"
+            >
+              <Loader2Icon
+                className="size-4 animate-spin text-primary"
+                aria-hidden="true"
+              />
+              <span>Switching institute...</span>
+            </div>
+          ) : (
+            children
+          )}
+        </div>
+      </div>
     )
   }
 

@@ -1,9 +1,15 @@
 import { http } from "@/lib/http"
 import {
+  competitiveAttemptResponseSchema,
+  saveExamAnswerResponseSchema,
   studentExamDetailResponseSchema,
   studentExamListResponseSchema,
 } from "@/features/exams/schema"
 import type {
+  CompetitiveAttemptPayload,
+  SaveExamAnswerRequest,
+  SaveExamAnswerResponse,
+  StartCompetitiveAttemptRequest,
   StudentExam,
   StudentExamFilterParams,
   StudentExamListData,
@@ -83,4 +89,123 @@ export async function getStudentExamDetail(
   )
 
   return studentExamDetailResponseSchema.parse(response.data).data.exam
+}
+
+function measureServerClockOffsetMs(
+  headers: unknown,
+  attempt: { status: string; deadline_at: string | null; remaining_seconds: number },
+  receivedAtMs: number
+): number {
+  if (headers && typeof headers === "object") {
+    const record = headers as Record<string, unknown>
+    const dateHeader =
+      typeof record.date === "string"
+        ? record.date
+        : typeof record.Date === "string"
+          ? record.Date
+          : null
+    if (dateHeader) {
+      const serverDateMs = Date.parse(dateHeader)
+      if (!Number.isNaN(serverDateMs)) {
+        return serverDateMs - receivedAtMs
+      }
+    }
+  }
+
+  if (attempt.status === "in_progress" && attempt.deadline_at) {
+    const deadlineMs = Date.parse(attempt.deadline_at)
+    if (!Number.isNaN(deadlineMs)) {
+      const serverNowEstimate = deadlineMs - attempt.remaining_seconds * 1000
+      return serverNowEstimate - receivedAtMs
+    }
+  }
+
+  return 0
+}
+
+function parseAttemptPayload(
+  rawData: unknown,
+  headers: unknown
+): CompetitiveAttemptPayload {
+  const receivedAtMs = Date.now()
+  const parsed = competitiveAttemptResponseSchema.parse(rawData).data
+  const serverClockOffsetMs = measureServerClockOffsetMs(
+    headers,
+    parsed.attempt,
+    receivedAtMs
+  )
+  return {
+    ...parsed,
+    serverClockOffsetMs,
+    receivedAtMs,
+  }
+}
+
+export async function startOrResumeCompetitiveAttempt(
+  instituteId: string,
+  examId: string,
+  body?: StartCompetitiveAttemptRequest
+): Promise<CompetitiveAttemptPayload> {
+  const payload = body?.enrollment_id
+    ? { enrollment_id: body.enrollment_id }
+    : {}
+
+  const response = await http.post(
+    `/student/institutes/${encodeURIComponent(instituteId)}/exams/${encodeURIComponent(examId)}/attempts`,
+    payload,
+    { instituteId }
+  )
+
+  return parseAttemptPayload(response.data, response.headers)
+}
+
+export async function getCompetitiveAttempt(
+  instituteId: string,
+  examId: string,
+  attemptId: string,
+  signal?: AbortSignal
+): Promise<CompetitiveAttemptPayload> {
+  const response = await http.get(
+    `/student/institutes/${encodeURIComponent(instituteId)}/exams/${encodeURIComponent(examId)}/attempts/${encodeURIComponent(attemptId)}`,
+    {
+      instituteId,
+      signal,
+    }
+  )
+
+  return parseAttemptPayload(response.data, response.headers)
+}
+
+export async function saveCompetitiveAttemptAnswer(
+  instituteId: string,
+  examId: string,
+  attemptId: string,
+  questionId: string,
+  input: SaveExamAnswerRequest
+): Promise<SaveExamAnswerResponse> {
+  const response = await http.put(
+    `/student/institutes/${encodeURIComponent(instituteId)}/exams/${encodeURIComponent(examId)}/attempts/${encodeURIComponent(attemptId)}/answers/${encodeURIComponent(questionId)}`,
+    {
+      expected_version: input.expected_version,
+      selected_option_ids: input.selected_option_ids.slice(0, 10),
+      marked_for_review: input.marked_for_review,
+    },
+    { instituteId }
+  )
+
+  return saveExamAnswerResponseSchema.parse(response.data).data
+}
+
+export async function submitCompetitiveAttempt(
+  instituteId: string,
+  examId: string,
+  attemptId: string
+): Promise<CompetitiveAttemptPayload> {
+  const response = await http.post(
+    `/student/institutes/${encodeURIComponent(instituteId)}/exams/${encodeURIComponent(examId)}/attempts/${encodeURIComponent(attemptId)}/submit`,
+    undefined,
+    { instituteId }
+  )
+
+  return parseAttemptPayload(response.data, response.headers)
 }

@@ -385,13 +385,13 @@ export function formatAttemptLimitLabel(
 }
 
 /**
- * Navigation integration point descriptor for the upcoming SP-13 competitive
- * examination attempt interface. Does NOT expose an active attempt route or
- * trigger attempt creation in SP-11.
+ * Navigation integration point descriptor for the competitive examination
+ * attempt interface (`/exams/:examId/attempt`).
  */
 export function getCompetitiveAttemptIntegrationPoint(exam: StudentExam): {
   futureAttemptPath: string
   eligibleForFutureAttempt: boolean
+  isInProgress: boolean
   reason: string
 } {
   const futureAttemptPath = `/exams/${encodeURIComponent(exam.id)}/attempt`
@@ -400,6 +400,7 @@ export function getCompetitiveAttemptIntegrationPoint(exam: StudentExam): {
     return {
       futureAttemptPath,
       eligibleForFutureAttempt: false,
+      isInProgress: false,
       reason: "Offline examinations do not support online attempts.",
     }
   }
@@ -408,8 +409,9 @@ export function getCompetitiveAttemptIntegrationPoint(exam: StudentExam): {
     return {
       futureAttemptPath,
       eligibleForFutureAttempt: exam.attempt_availability.available,
+      isInProgress: true,
       reason:
-        "You have an active attempt in progress. The interactive exam runner will be enabled in a future release.",
+        "You have an active attempt in progress. Resume now to continue before the deadline.",
     }
   }
 
@@ -417,6 +419,7 @@ export function getCompetitiveAttemptIntegrationPoint(exam: StudentExam): {
     return {
       futureAttemptPath,
       eligibleForFutureAttempt: false,
+      isInProgress: false,
       reason: "You will be able to start the exam when it becomes available.",
     }
   }
@@ -425,8 +428,9 @@ export function getCompetitiveAttemptIntegrationPoint(exam: StudentExam): {
     return {
       futureAttemptPath,
       eligibleForFutureAttempt: true,
+      isInProgress: false,
       reason:
-        "This examination is currently available. The interactive online attempt runner is not yet enabled in this portal release.",
+        "This examination is open. Review the instructions and marking scheme before starting your attempt.",
     }
   }
 
@@ -437,6 +441,7 @@ export function getCompetitiveAttemptIntegrationPoint(exam: StudentExam): {
     return {
       futureAttemptPath,
       eligibleForFutureAttempt: false,
+      isInProgress: false,
       reason: "You have used all permitted attempts for this examination.",
     }
   }
@@ -445,6 +450,7 @@ export function getCompetitiveAttemptIntegrationPoint(exam: StudentExam): {
     return {
       futureAttemptPath,
       eligibleForFutureAttempt: false,
+      isInProgress: false,
       reason: "This examination has concluded.",
     }
   }
@@ -453,6 +459,7 @@ export function getCompetitiveAttemptIntegrationPoint(exam: StudentExam): {
     return {
       futureAttemptPath,
       eligibleForFutureAttempt: false,
+      isInProgress: false,
       reason: "This examination has been cancelled by your institute.",
     }
   }
@@ -461,6 +468,7 @@ export function getCompetitiveAttemptIntegrationPoint(exam: StudentExam): {
     return {
       futureAttemptPath,
       eligibleForFutureAttempt: false,
+      isInProgress: false,
       reason: "The availability window for this examination has closed.",
     }
   }
@@ -468,6 +476,7 @@ export function getCompetitiveAttemptIntegrationPoint(exam: StudentExam): {
   return {
     futureAttemptPath,
     eligibleForFutureAttempt: false,
+    isInProgress: false,
     reason: "This examination is not currently accepting online attempts.",
   }
 }
