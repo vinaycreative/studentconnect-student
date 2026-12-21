@@ -1,6 +1,6 @@
 "use client"
 
-import { BellIcon, MegaphoneIcon } from "lucide-react"
+import { BellIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import {
@@ -16,7 +16,7 @@ import {
   DashboardSectionError,
   DashboardSectionSkeleton,
 } from "@/features/dashboard/components/section-state"
-import type { DashboardNotificationsResult } from "@/features/dashboard/types"
+import type { DashboardNotifications } from "@/features/dashboard/types"
 import {
   formatInstituteDateTime,
   getNotificationTypeMeta,
@@ -28,7 +28,7 @@ type RecentUpdatesCardProps = {
   timeZone: string
   instituteName: string
   notifications: {
-    data?: DashboardNotificationsResult
+    data?: DashboardNotifications
     isLoading: boolean
     isError: boolean
     error: unknown
@@ -45,8 +45,8 @@ export function RecentUpdatesCard({
   const mappedError = notifications.isError
     ? mapDashboardSectionError(notifications.error)
     : null
-  const items = notifications.data?.items ?? []
-  const unreadCount = items.filter((item) => !item.read_at).length
+  const items = notifications.data?.recent ?? []
+  const unreadCount = notifications.data?.unread_count ?? 0
 
   return (
     <Card aria-labelledby="recent-updates-title">
@@ -56,19 +56,19 @@ export function RecentUpdatesCard({
             className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-info-soft text-info-soft-foreground"
             aria-hidden="true"
           >
-            <MegaphoneIcon className="size-4" />
+            <BellIcon className="size-4" />
           </div>
           <div className="min-w-0">
-            <CardTitle id="recent-updates-title">Recent Updates</CardTitle>
+            <CardTitle id="recent-updates-title">Notifications</CardTitle>
             <CardDescription className="truncate text-xs">
-              Alerts for {instituteName}
+              Recent updates for {instituteName}
             </CardDescription>
           </div>
         </div>
         {unreadCount > 0 ? (
           <CardAction>
             <Badge variant="default" className="tabular-nums">
-              {unreadCount} new
+              {unreadCount} unread
             </Badge>
           </CardAction>
         ) : null}
@@ -89,8 +89,8 @@ export function RecentUpdatesCard({
           <DashboardSectionEmpty
             icon={BellIcon}
             tone="info"
-            title="No recent updates"
-            description="Exam, practice, and achievement alerts for this institute will appear here."
+            title="No recent notifications"
+            description="Alerts for this institute will appear here as they arrive."
           />
         ) : (
           <ul className="space-y-2">
@@ -144,11 +144,6 @@ export function RecentUpdatesCard({
             })}
           </ul>
         )}
-
-        <p className="text-[11px] text-muted-foreground">
-          General institute announcements require a dedicated announcements API.
-          Alerts shown are filtered client-side to this institute.
-        </p>
       </CardContent>
     </Card>
   )

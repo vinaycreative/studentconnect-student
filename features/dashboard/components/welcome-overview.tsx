@@ -4,20 +4,25 @@ import { CalendarIcon, GlobeIcon, GraduationCapIcon } from "lucide-react"
 
 import { StudentAvatar } from "@/components/common/student-avatar"
 import { Badge } from "@/components/ui/badge"
+import type { DashboardEnrollment } from "@/features/dashboard/types"
 import {
   formatInstituteTodayLabel,
   getInstituteGreeting,
   resolveSafeTimeZone,
 } from "@/features/dashboard/utils"
-import type {
-  StudentContextEnrollment,
-  StudentInstituteContext,
-} from "@/features/institutes/types"
 
 type WelcomeOverviewProps = {
-  student: StudentInstituteContext["student"]
-  institute: StudentInstituteContext["institute"]
-  enrollments: StudentContextEnrollment[]
+  student: {
+    name: string
+    firstName: string
+    studentCode: string
+    photoUrl: string | null
+  }
+  institute: {
+    name: string
+    timezone: string
+  }
+  enrollments: DashboardEnrollment[]
 }
 
 export function WelcomeOverview({
@@ -28,9 +33,6 @@ export function WelcomeOverview({
   const safeTimeZone = resolveSafeTimeZone(institute.timezone)
   const greeting = getInstituteGreeting(safeTimeZone)
   const todayLabel = formatInstituteTodayLabel(safeTimeZone)
-  const studentFullName = [student.first_name, student.last_name]
-    .filter(Boolean)
-    .join(" ")
 
   const activeCount = enrollments.filter(
     (item) => item.status === "active"
@@ -48,8 +50,8 @@ export function WelcomeOverview({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <StudentAvatar
-            name={studentFullName}
-            photoUrl={student.photo_url}
+            name={student.name}
+            photoUrl={student.photoUrl}
             size="md"
             className="size-11"
           />
@@ -58,7 +60,7 @@ export function WelcomeOverview({
               id="dashboard-greeting-title"
               className="truncate text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
             >
-              {greeting}, {student.first_name}
+              {greeting}, {student.firstName}
             </h1>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1">
@@ -76,7 +78,7 @@ export function WelcomeOverview({
                 •
               </span>
               <span className="font-mono text-[11px] tabular-nums">
-                {student.student_code}
+                {student.studentCode}
               </span>
             </div>
           </div>

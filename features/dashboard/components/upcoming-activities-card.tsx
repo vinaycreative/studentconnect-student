@@ -3,16 +3,16 @@
 import Link from "next/link"
 import {
   ArrowRightIcon,
+  AwardIcon,
+  CalendarIcon,
   ClipboardCheckIcon,
   ClipboardListIcon,
   ClockIcon,
   FileTextIcon,
   LayersIcon,
-  LockIcon,
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
 import {
   Card,
   CardAction,
@@ -25,20 +25,33 @@ import {
   DashboardSectionEmpty,
   DashboardSectionError,
   DashboardSectionSkeleton,
-  DashboardSectionUnavailable,
 } from "@/features/dashboard/components/section-state"
-import type { DashboardPracticeTestsResult } from "@/features/dashboard/types"
+import type {
+  DashboardPendingAssignment,
+  DashboardPracticeTestsResult,
+  DashboardRecentResult,
+  DashboardUpcomingExam,
+} from "@/features/dashboard/types"
 import {
+  formatAssignmentStatus,
+  formatDateRange,
+  formatExamStatus,
+  formatExamType,
+  formatInstituteDate,
   formatInstituteDateTime,
   formatPercentage,
   formatPracticeStatus,
+  formatResultStatus,
   mapDashboardSectionError,
 } from "@/features/dashboard/utils"
-import { cn } from "@/lib/utils"
 
 type UpcomingActivitiesCardProps = {
   timeZone: string
-  academicEnabled: boolean
+  dashboardLoading: boolean
+  dashboardError?: boolean
+  pendingAssignments: DashboardPendingAssignment[]
+  upcomingExams: DashboardUpcomingExam[]
+  recentResults: DashboardRecentResult[]
   practiceTests: {
     data?: DashboardPracticeTestsResult
     isLoading: boolean
@@ -51,14 +64,18 @@ type UpcomingActivitiesCardProps = {
 
 export function UpcomingActivitiesCard({
   timeZone,
-  academicEnabled,
+  dashboardLoading,
+  dashboardError = false,
+  pendingAssignments,
+  upcomingExams,
+  recentResults,
   practiceTests,
 }: UpcomingActivitiesCardProps) {
-  const mappedError = practiceTests.isError
+  const mappedPracticeError = practiceTests.isError
     ? mapDashboardSectionError(practiceTests.error)
     : null
-  const items = practiceTests.data?.items ?? []
-  const total = practiceTests.data?.total ?? 0
+  const practiceItems = practiceTests.data?.items ?? []
+  const practiceTotal = practiceTests.data?.total ?? 0
 
   return (
     <Card aria-labelledby="upcoming-activities-title">
@@ -72,29 +89,275 @@ export function UpcomingActivitiesCard({
           </div>
           <div className="min-w-0">
             <CardTitle id="upcoming-activities-title">
-              Upcoming Activities
+              Upcoming Activities &amp; Results
             </CardTitle>
             <CardDescription className="text-xs">
-              Practice tests, assignments, and official exams
+              Assignments, official examinations, results, and practice tests
             </CardDescription>
           </div>
         </div>
-        {academicEnabled ? (
-          <CardAction>
-            <Link
-              href="/exams"
-              className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span>View all</span>
-              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
-            </Link>
-          </CardAction>
-        ) : null}
+        <CardAction>
+          <Link
+            href="/exams"
+            className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span>View all</span>
+            <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+          </Link>
+        </CardAction>
       </CardHeader>
 
-      <CardContent className="space-y-4">
-        {/* Practice Tests (REAL mounted read-only API; strictly separated per Decision [003]) */}
-        <div className="space-y-2.5">
+      <CardContent className="space-y-5">
+        {!dashboardError ? (
+          <>
+            {/* Official Assignments & Deadlines */}
+            <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Pending Assignments
+              </p>
+              <Badge variant="secondary" className="px-2 py-0.5 text-[10px]">
+                Official
+              </Badge>
+            </div>
+            {!dashboardLoading && pendingAssignments.length > 0 ? (
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                {pendingAssignments.length} pending
+              </span>
+            ) : null}
+          </div>
+
+          {dashboardLoading ? (
+            <DashboardSectionSkeleton rows={2} />
+          ) : pendingAssignments.length === 0 ? (
+            <DashboardSectionEmpty
+              icon={FileTextIcon}
+              tone="teal"
+              title="No pending assignments"
+              description="Assignments awaiting submission or returned for resubmission will appear here."
+            />
+          ) : (
+            <ul className="space-y-2">
+              {pendingAssignments.map((assignment) => {
+                const statusMeta = formatAssignmentStatus(assignment.status)
+                const dueLabel = formatInstituteDateTime(
+                  assignment.due_at,
+                  timeZone
+                )
+
+                return (
+                  <li key={assignment.id}>
+                    <Link
+                      href="/learn"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-subtle p-3 transition-colors outline-none hover:border-primary/30 hover:bg-card focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="truncate text-sm font-semibold text-foreground">
+                            {assignment.title}
+                          </p>
+                          <Badge
+                            variant={statusMeta.variant}
+                            className="px-2 py-0.5 text-[10px]"
+                          >
+                            {statusMeta.label}
+                          </Badge>
+                        </div>
+                        <p className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                          <ClockIcon className="size-3 shrink-0" aria-hidden="true" />
+                          {dueLabel ? `Due ${dueLabel}` : "No due date"}
+                        </p>
+                      </div>
+                      <ArrowRightIcon
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+
+        {/* Official Upcoming Examinations */}
+        <div className="space-y-2.5 border-t border-border pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Upcoming Examinations
+              </p>
+              <Badge variant="secondary" className="px-2 py-0.5 text-[10px]">
+                Official
+              </Badge>
+            </div>
+            {!dashboardLoading && upcomingExams.length > 0 ? (
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                {upcomingExams.length} scheduled
+              </span>
+            ) : null}
+          </div>
+
+          {dashboardLoading ? (
+            <DashboardSectionSkeleton rows={2} />
+          ) : upcomingExams.length === 0 ? (
+            <DashboardSectionEmpty
+              icon={CalendarIcon}
+              tone="info"
+              title="No upcoming examinations"
+              description="Scheduled offline and online competitive examinations will appear here."
+            />
+          ) : (
+            <ul className="space-y-2">
+              {upcomingExams.map((exam) => {
+                const statusMeta = formatExamStatus(exam.status)
+                const dateLabel = formatDateRange(
+                  exam.start_date,
+                  exam.end_date,
+                  timeZone
+                )
+
+                return (
+                  <li key={exam.id}>
+                    <Link
+                      href="/exams"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-subtle p-3 transition-colors outline-none hover:border-primary/30 hover:bg-card focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="truncate text-sm font-semibold text-foreground">
+                            {exam.title}
+                          </p>
+                          <Badge
+                            variant={statusMeta.variant}
+                            className="px-2 py-0.5 text-[10px]"
+                          >
+                            {statusMeta.label}
+                          </Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                          <span>{formatExamType(exam.exam_type)}</span>
+                          <span aria-hidden="true" className="text-border">
+                            •
+                          </span>
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <CalendarIcon
+                              className="size-3 shrink-0"
+                              aria-hidden="true"
+                            />
+                            {dateLabel}
+                          </span>
+                        </div>
+                      </div>
+                      <ArrowRightIcon
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+
+        {/* Official Recent Examination Results */}
+        <div className="space-y-2.5 border-t border-border pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Recent Exam Results
+              </p>
+              <Badge variant="secondary" className="px-2 py-0.5 text-[10px]">
+                Official
+              </Badge>
+            </div>
+            {!dashboardLoading && recentResults.length > 0 ? (
+              <Link
+                href="/progress"
+                className="text-[11px] font-medium text-primary hover:underline"
+              >
+                Progress
+              </Link>
+            ) : null}
+          </div>
+
+          {dashboardLoading ? (
+            <DashboardSectionSkeleton rows={2} />
+          ) : recentResults.length === 0 ? (
+            <DashboardSectionEmpty
+              icon={AwardIcon}
+              tone="primary"
+              title="No published results yet"
+              description="Official examination results will appear here once published by your institute."
+            />
+          ) : (
+            <ul className="space-y-2">
+              {recentResults.map((result) => {
+                const statusMeta = formatResultStatus(result.status)
+                const dateLabel = formatInstituteDate(result.date, timeZone)
+                const hasMarks =
+                  result.obtained_marks !== null &&
+                  result.maximum_marks !== null
+
+                return (
+                  <li key={result.id}>
+                    <Link
+                      href="/exams"
+                      className="flex flex-col gap-2 rounded-xl border border-border bg-surface-subtle p-3 transition-colors outline-none hover:border-primary/30 hover:bg-card focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="truncate text-sm font-semibold text-foreground">
+                            {result.title}
+                          </p>
+                          <Badge
+                            variant={statusMeta.variant}
+                            className="px-2 py-0.5 text-[10px]"
+                          >
+                            {statusMeta.label}
+                          </Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                          <span>{formatExamType(result.examination_type)}</span>
+                          {dateLabel ? (
+                            <>
+                              <span aria-hidden="true" className="text-border">
+                                •
+                              </span>
+                              <span className="tabular-nums">{dateLabel}</span>
+                            </>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-baseline gap-2 sm:flex-col sm:items-end sm:gap-0.5">
+                        <span className="text-sm font-semibold text-foreground tabular-nums">
+                          {formatPercentage(result.percentage)}
+                        </span>
+                        {hasMarks ? (
+                          <span className="text-[11px] text-muted-foreground tabular-nums">
+                            {result.obtained_marks}/{result.maximum_marks} marks
+                          </span>
+                        ) : null}
+                      </div>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+            )}
+          </div>
+          </>
+        ) : null}
+
+        {/* Practice Tests (strictly separated per Decision [003]) */}
+        <div
+          className={
+            dashboardError ? "space-y-2.5" : "space-y-2.5 border-t border-border pt-4"
+          }
+        >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -104,30 +367,24 @@ export function UpcomingActivitiesCard({
                 Practice Only
               </Badge>
             </div>
-            {academicEnabled && total > items.length ? (
+            {practiceTotal > practiceItems.length ? (
               <span className="text-[11px] text-muted-foreground tabular-nums">
-                Showing {items.length} of {total}
+                Showing {practiceItems.length} of {practiceTotal}
               </span>
             ) : null}
           </div>
 
-          {!academicEnabled ? (
-            <DashboardSectionUnavailable
-              reason="disabled"
-              title="Practice tests are not enabled"
-              description="Academics is not enabled for this institute."
-            />
-          ) : practiceTests.isLoading ? (
+          {practiceTests.isLoading ? (
             <DashboardSectionSkeleton rows={2} />
-          ) : mappedError ? (
+          ) : mappedPracticeError ? (
             <DashboardSectionError
-              title={mappedError.title}
-              message={mappedError.message}
-              retryable={mappedError.retryable}
+              title={mappedPracticeError.title}
+              message={mappedPracticeError.message}
+              retryable={mappedPracticeError.retryable}
               onRetry={practiceTests.refetch}
               isRetrying={practiceTests.isFetching}
             />
-          ) : items.length === 0 ? (
+          ) : practiceItems.length === 0 ? (
             <DashboardSectionEmpty
               icon={ClipboardCheckIcon}
               tone="purple"
@@ -136,7 +393,7 @@ export function UpcomingActivitiesCard({
             />
           ) : (
             <ul className="space-y-2">
-              {items.map((test) => {
+              {practiceItems.map((test) => {
                 const statusMeta = formatPracticeStatus(test.status)
                 const endsAt = formatInstituteDateTime(
                   test.availability_ends_at,
@@ -170,7 +427,8 @@ export function UpcomingActivitiesCard({
                           ) : null}
                           <span className="inline-flex items-center gap-1 tabular-nums">
                             <LayersIcon className="size-3" aria-hidden="true" />
-                            {test.total_questions} Qs • {test.maximum_marks} marks
+                            {test.total_questions} Qs • {test.maximum_marks}{" "}
+                            marks
                           </span>
                           {test.duration_minutes !== null ? (
                             <span className="inline-flex items-center gap-1 tabular-nums">
@@ -192,7 +450,8 @@ export function UpcomingActivitiesCard({
                           </span>
                           {test.personal_best_percentage !== null ? (
                             <span className="font-medium text-foreground tabular-nums">
-                              Best {formatPercentage(test.personal_best_percentage)}
+                              Best{" "}
+                              {formatPercentage(test.personal_best_percentage)}
                             </span>
                           ) : null}
                         </div>
@@ -208,116 +467,8 @@ export function UpcomingActivitiesCard({
               })}
             </ul>
           )}
-
-          {academicEnabled && items.length > 0 ? (
-            <p className="text-[11px] text-muted-foreground">
-              Read-only discovery active; starting or submitting practice
-              attempts requires upcoming backend attempt APIs.
-            </p>
-          ) : null}
-        </div>
-
-        {/* Assignments & Formal Exams (strictly separated; APIs pending) */}
-        <div className="space-y-2 border-t border-border pt-3.5">
-          <div className="flex items-center gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Assignments &amp; Official Exams
-            </p>
-            <Badge variant="secondary" className="px-2 py-0.5 text-[10px]">
-              Official
-            </Badge>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <UnavailableRow
-              icon={academicEnabled ? FileTextIcon : LockIcon}
-              title="Assignments & Deadlines"
-              statusLabel={academicEnabled ? "API pending" : "Not enabled"}
-              detail={
-                academicEnabled
-                  ? "Pending submissions & feedback"
-                  : "Academics disabled"
-              }
-              href={academicEnabled ? "/learn" : undefined}
-            />
-            <UnavailableRow
-              icon={academicEnabled ? ClipboardListIcon : LockIcon}
-              title="Official Exam Schedules"
-              statusLabel={academicEnabled ? "API pending" : "Not enabled"}
-              detail={
-                academicEnabled
-                  ? "Offline & online competitive exams"
-                  : "Academics disabled"
-              }
-              href={academicEnabled ? "/exams" : undefined}
-            />
-          </div>
-
-          {academicEnabled ? (
-            <div className="pt-0.5">
-              <Link
-                href="/learn"
-                className={cn(
-                  buttonVariants({ variant: "ghost", size: "sm" }),
-                  "min-h-9 px-2 text-xs text-muted-foreground"
-                )}
-              >
-                <span>Attendance &amp; coursework live in Learn</span>
-                <ArrowRightIcon className="size-3" aria-hidden="true" />
-              </Link>
-            </div>
-          ) : null}
         </div>
       </CardContent>
     </Card>
   )
-}
-
-function UnavailableRow({
-  icon: Icon,
-  title,
-  statusLabel,
-  detail,
-  href,
-}: {
-  icon: React.ComponentType<{ className?: string }>
-  title: string
-  statusLabel: string
-  detail: string
-  href?: string
-}) {
-  const content = (
-    <div className="flex min-w-0 items-center justify-between gap-2.5 rounded-xl border border-border/80 bg-surface-subtle px-3 py-2.5">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <div
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
-          aria-hidden="true"
-        >
-          <Icon className="size-4" />
-        </div>
-        <div className="min-w-0">
-          <p className="truncate text-xs font-semibold text-foreground">
-            {title}
-          </p>
-          <p className="truncate text-[11px] text-muted-foreground">{detail}</p>
-        </div>
-      </div>
-      <Badge variant="secondary" className="shrink-0 px-2 py-0.5 text-[10px]">
-        {statusLabel}
-      </Badge>
-    </div>
-  )
-
-  if (href) {
-    return (
-      <Link
-        href={href}
-        className="block rounded-xl outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {content}
-      </Link>
-    )
-  }
-
-  return content
 }
