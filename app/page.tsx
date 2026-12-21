@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRightIcon, PaletteIcon } from "lucide-react"
+import { ArrowRightIcon, LogInIcon, PaletteIcon } from "lucide-react"
 
 import { BrandLogo } from "@/components/common/brand-logo"
 import { BrandWave } from "@/components/common/brand-wave"
@@ -15,26 +15,34 @@ export default function HomePage() {
 
         <div className="space-y-2">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Project Ready
+            Student Portal
           </h1>
           <p className="text-sm text-muted-foreground">
-            Foundation and design system are configured to match the Student
-            Portal visual language.
+            Sign in with your student login code or verified email to access
+            your institute workspace.
           </p>
         </div>
 
-        <div className="space-y-4">
-          <div className="flex justify-center">
+        <div className="space-y-3">
+          <div className="flex justify-center pb-1">
             <ThemeModeSwitcher />
           </div>
 
           <Link
-            href="/design-system"
+            href="/login"
             className={cn(buttonVariants({ variant: "default", size: "lg" }), "w-full")}
+          >
+            <LogInIcon className="size-4" aria-hidden="true" />
+            <span>Sign In</span>
+            <ArrowRightIcon className="size-4" aria-hidden="true" />
+          </Link>
+
+          <Link
+            href="/design-system"
+            className={cn(buttonVariants({ variant: "secondary", size: "default" }), "w-full")}
           >
             <PaletteIcon className="size-4" aria-hidden="true" />
             <span>View Design System</span>
-            <ArrowRightIcon className="size-4" aria-hidden="true" />
           </Link>
         </div>
       </div>

@@ -10,11 +10,11 @@
 - **Architecture:** READY (Project-specific architecture defined against `studentconnect-backend` @ `f6a01a4`; missing student API contracts explicitly marked `[PENDING BACKEND CONTRACT]`)
 - **Design System:** READY (`docs/DESIGN.md` derived from `design/system/student-portal-reference.jpg`; exact color tokens incl. `--primary-wash`/`--purple-soft`/`--teal-soft`/`--surface-subtle`, `BrandWave`, tuned `shadcn/ui` primitives, `/` wave preview, and `/design-system` 10-frame gallery built; interactive Chrome click check blocked by missing Chrome `DevToolsActivePort`)
 - **Project Status:** **PROJECT READY** (ready for product features as student-facing backend contracts become available)
-- **Active Branch:** `chore/project-setup`
-- **Current Task:** Design System (Stage 3)
-- **Current Phase:** Stage 3 complete — ready to commit setup and begin first feature planning
-- **Human Approval Required:** NO (for frontend setup); YES (for backend student API additions / BE-15 decisions in `studentconnect-backend`)
-- **Blocked:** NO for frontend UI/foundation; YES for live API-backed product features until `/v1/auth/student/*` and missing student-facing endpoints are implemented in `studentconnect-backend`.
+- **Active Branch:** `feature/student-auth-institute-context`
+- **Current Task:** SP-02 — Student Authentication & Institute Context
+- **Current Phase:** Implemented and static/SSR verified (`typecheck`, `lint`, `build`, and SSR route checks pass); live CRM-activated E2E verification blocked by backend `CORS_ORIGINS` (`http://localhost:3001` missing) and Chrome remote debugging (`DevToolsActivePort` missing).
+- **Human Approval Required:** NO (for SP-02 frontend); deployment config required in `studentconnect-backend` `.env` (`CORS_ORIGINS`, `STUDENT_ACTIVATION_URL`, `STUDENT_PASSWORD_RESET_URL`) for live cross-origin verification on `http://localhost:3001`.
+- **Blocked:** Live E2E against `studentconnect-backend` on `:3001` requires `http://localhost:3001` in backend `CORS_ORIGINS` (cookie refresh enforces exact `Origin` match). Most non-auth student-facing APIs remain missing/partial per `docs/api/README.md`.
 
 ## Foundation
 
@@ -29,7 +29,7 @@ Next.js `16.5.3` / React `19.3.1` / Tailwind CSS v4 (`@tailwindcss/turbopack: 4.
 | Project Understanding (Stage 1) | Completed | `chore/project-setup` | `docs/PROJECT.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` | Scope, architecture, decisions `[001]`–`[004]`, and verified backend API availability matrix populated |
 | Project / Code Setup (Stage 2) | Completed | `chore/project-setup` | `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md` | Foundation libs, directory structure, HTTP/Query/Env/Theme/Toaster plumbing configured and verified |
 | Design System (Stage 3) | Completed (Static/SSR Verified) | `chore/project-setup` | `docs/DESIGN.md`, `docs/CHANGELOG.md` | Tokens (`Inter`, `#4F46E5`, `#16A34A`, `#D97706`, `#DC2626` + dark mode), 6 tuned UI primitives, `BrandLogo`, `/`, and `/design-system`; Chrome DevTools unavailable for live click check |
-| Student Auth & Institute Context | Planned (First Feature — Backend Blocked) | TBD | `features/student-auth-institute-context.md` | First product feature; requires backend `/v1/auth/student/*` & institute branding contract |
+| Student Auth & Institute Context (SP-02) | Implemented (Static/SSR Verified; Live E2E Blocked) | `feature/student-auth-institute-context` | `docs/features/student-auth-institute-context.md` | Login, activation, forgot/reset password (+ `/student/*` aliases), in-memory access token + single-flight cookie refresh, protected routes, auto/manual institute selection, restricted handling, branding sync, cache isolation; `typecheck`/`lint`/`build`/SSR pass |
 
 ## Current Focus
 

@@ -235,10 +235,12 @@ http.interceptors.request.use((config) => {
   const shouldEnforceInstitute =
     !config.skipAuth &&
     instituteHandlers !== null &&
+    config.instituteScoped !== false &&
     (config.instituteScoped === true || expectedInstituteId !== null)
 
+  headers.delete("X-Institute-Id")
+
   if (!shouldEnforceInstitute || !instituteHandlers) {
-    headers.delete("X-Institute-Id")
     config.headers = headers
     return config
   }
@@ -277,7 +279,6 @@ http.interceptors.request.use((config) => {
     )
   }
 
-  headers.set("X-Institute-Id", activeInstituteId)
   config.headers = headers
   config._instituteEpoch = instituteHandlers.getInstituteEpoch()
   config._instituteId = activeInstituteId
