@@ -166,3 +166,119 @@ export type ExamFilterOption = {
 }
 
 export type ExamTabCounts = Record<ExamTabId, number>
+
+/* -------------------------------------------------------------------------- */
+/* SP-BE-14 — Online Competitive Examination Attempt Types                    */
+/* -------------------------------------------------------------------------- */
+
+export type CompetitiveAttemptStatus =
+  | "in_progress"
+  | "submitted"
+  | "evaluated"
+  | "expired"
+  | "invalidated"
+  | (string & {})
+
+export type CompetitiveAttemptResult = {
+  obtained_marks: number | null
+  maximum_marks: number | null
+  percentage: number | null
+  correct_answers: number | null
+  incorrect_answers: number | null
+  unanswered_questions: number | null
+  submitted_at: string | null
+  evaluated_at: string | null
+}
+
+export type CompetitiveAttemptAnswer = {
+  selected_option_ids: string[]
+  marked_for_review: boolean
+  version: number
+  saved_at: string
+}
+
+export type CompetitiveAttemptOption = {
+  id: string
+  content: Record<string, unknown>
+}
+
+export type CompetitiveAttemptQuestion = {
+  id: string
+  order: number
+  paper_id: string
+  type: string
+  content: Record<string, unknown>
+  options: CompetitiveAttemptOption[]
+  marks: number
+  answer: CompetitiveAttemptAnswer | null
+}
+
+export type CompetitiveAttempt = {
+  id: string
+  exam_id: string
+  enrollment_id: string
+  attempt_number: number
+  status: CompetitiveAttemptStatus
+  started_at: string
+  deadline_at: string | null
+  remaining_seconds: number
+  progress: {
+    total_questions: number
+    answered_questions: number
+    marked_for_review: number
+  }
+  result?: CompetitiveAttemptResult
+}
+
+export type CompetitiveAttemptPayload = {
+  attempt: CompetitiveAttempt
+  exam: {
+    id: string
+    name: string
+  }
+  questions: CompetitiveAttemptQuestion[]
+  /** Server-derived clock offset (`serverNowMs - localNowMs`) measured on response receipt. */
+  serverClockOffsetMs: number
+  /** Local timestamp (`Date.now()`) when this payload was received. */
+  receivedAtMs: number
+}
+
+export type StartCompetitiveAttemptRequest = {
+  enrollment_id?: string
+}
+
+export type SaveExamAnswerRequest = {
+  expected_version: number
+  selected_option_ids: string[]
+  marked_for_review: boolean
+}
+
+export type SaveExamAnswerResponse = {
+  outcome: "saved"
+  question_id: string
+  selected_option_ids: string[]
+  marked_for_review: boolean
+  version: number
+  saved_at: string
+}
+
+export type QuestionSavePhase =
+  | "idle"
+  | "dirty"
+  | "saving"
+  | "saved"
+  | "failed"
+  | "conflict"
+
+export type QuestionSaveState = {
+  phase: QuestionSavePhase
+  savedAt: string | null
+  errorMessage: string | null
+  versionConflict: boolean
+}
+
+export type LocalQuestionDraft = {
+  selectedOptionIds: string[]
+  markedForReview: boolean
+  baseVersion: number
+}

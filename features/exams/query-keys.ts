@@ -41,4 +41,17 @@ export const examsQueryKeys = {
 
   detail: (authId: string | null, instituteId: string, examId: string) =>
     [...examsQueryKeys.root(authId, instituteId), "detail", examId] as const,
+
+  attempt: (
+    authId: string | null,
+    instituteId: string,
+    examId: string,
+    attemptId: string
+  ) =>
+    [
+      ...examsQueryKeys.root(authId, instituteId),
+      "attempt",
+      examId,
+      attemptId,
+    ] as const,
 } as const
