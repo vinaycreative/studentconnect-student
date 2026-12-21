@@ -18,13 +18,21 @@ import type {
 type AcademicInfoCardProps = {
   institute: StudentInstituteContext["institute"]
   enrollments: StudentContextEnrollment[]
+  branches?: Array<{ id: string; code: string; name: string; status: string }>
 }
 
 export function AcademicInfoCard({
   institute,
   enrollments,
+  branches = [],
 }: AcademicInfoCardProps) {
   const uniqueBranches = new Map<string, { name: string; code: string }>()
+  for (const branch of branches) {
+    uniqueBranches.set(branch.id, {
+      name: branch.name,
+      code: branch.code,
+    })
+  }
   for (const enrollment of enrollments) {
     if (enrollment.branch) {
       uniqueBranches.set(enrollment.branch.id, {

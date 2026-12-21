@@ -3,6 +3,8 @@ export { StudentProfileView } from "@/features/profile/components/student-profil
 export { profileQueryKeys } from "@/features/profile/query-keys"
 
 export {
+  useStudentProfileQuery,
+  useStudentIdCardQuery,
   useStudentSessionsQuery,
   useChangePasswordMutation,
   useRevokeSessionMutation,
@@ -10,6 +12,12 @@ export {
 
 export type {
   ChangePasswordFormValues,
+  StudentEducationDetails,
+  StudentGuardianItem,
+  StudentIdCardData,
+  StudentIdCardItem,
+  StudentProfile,
+  StudentProfileData,
   StudentSessionItem,
   StudentSessionStatus,
 } from "@/features/profile/types"

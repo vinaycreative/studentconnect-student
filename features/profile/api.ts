@@ -1,10 +1,56 @@
-import { http } from "@/lib/http"
+import { http, HttpError } from "@/lib/http"
 import {
   changePasswordResponseSchema,
   revokeSessionResponseSchema,
+  studentIdCardResponseSchema,
+  studentProfileResponseSchema,
   studentSessionsResponseSchema,
 } from "@/features/profile/schema"
-import type { StudentSessionItem } from "@/features/profile/types"
+import type {
+  StudentIdCardData,
+  StudentProfileData,
+  StudentSessionItem,
+} from "@/features/profile/types"
+
+export async function getStudentProfile(
+  instituteId: string,
+  signal?: AbortSignal
+): Promise<StudentProfileData> {
+  const response = await http.get(
+    `/student/institutes/${encodeURIComponent(instituteId)}/profile`,
+    {
+      instituteId,
+      signal,
+    }
+  )
+  const parsed = studentProfileResponseSchema.parse(response.data).data
+  if (parsed.institute.id !== instituteId) {
+    throw new HttpError("Received profile data for a different institute.", {
+      code: "INSTITUTE_CONTEXT_MISMATCH",
+    })
+  }
+  return parsed
+}
+
+export async function getStudentIdCard(
+  instituteId: string,
+  signal?: AbortSignal
+): Promise<StudentIdCardData> {
+  const response = await http.get(
+    `/student/institutes/${encodeURIComponent(instituteId)}/id-card`,
+    {
+      instituteId,
+      signal,
+    }
+  )
+  const parsed = studentIdCardResponseSchema.parse(response.data).data
+  if (parsed.institute.id !== instituteId) {
+    throw new HttpError("Received ID card data for a different institute.", {
+      code: "INSTITUTE_CONTEXT_MISMATCH",
+    })
+  }
+  return parsed
+}
 
 export async function changeStudentPassword(payload: {
   current_password: string
