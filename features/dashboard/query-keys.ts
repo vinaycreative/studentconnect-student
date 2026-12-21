@@ -11,6 +11,8 @@ export const dashboardQueryKeys = {
       instituteId,
       "dashboard",
     ] as const,
+  aggregate: (authId: string | null, instituteId: string) =>
+    [...dashboardQueryKeys.root(authId, instituteId), "aggregate"] as const,
   practiceTests: (authId: string | null, instituteId: string) =>
     [...dashboardQueryKeys.root(authId, instituteId), "practice-tests"] as const,
   practiceProgress: (authId: string | null, instituteId: string) =>
@@ -20,4 +22,10 @@ export const dashboardQueryKeys = {
     ] as const,
   notifications: (authId: string | null, instituteId: string) =>
     [...dashboardQueryKeys.root(authId, instituteId), "notifications"] as const,
+  notificationUnreadCount: (authId: string | null, instituteId: string) =>
+    [
+      ...dashboardQueryKeys.root(authId, instituteId),
+      "notifications",
+      "unread-count",
+    ] as const,
 } as const

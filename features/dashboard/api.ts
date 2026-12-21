@@ -2,18 +2,36 @@ import { http } from "@/lib/http"
 import {
   practiceProgressResponseSchema,
   practiceTestsResponseSchema,
+  studentDashboardResponseSchema,
   studentNotificationsResponseSchema,
+  studentNotificationUnreadCountResponseSchema,
 } from "@/features/dashboard/schema"
 import type {
   DashboardNotificationsResult,
   DashboardPracticeTestsResult,
   PracticeProgressSummary,
+  StudentDashboard,
+  StudentNotificationUnreadCount,
 } from "@/features/dashboard/types"
 import {
-  DASHBOARD_NOTIFICATIONS_FETCH_LIMIT,
+  DASHBOARD_NOTIFICATIONS_DISPLAY_LIMIT,
   DASHBOARD_PRACTICE_LIMIT,
-  filterAndScopeNotifications,
 } from "@/features/dashboard/utils"
+
+export async function getStudentDashboard(
+  instituteId: string,
+  signal?: AbortSignal
+): Promise<StudentDashboard> {
+  const response = await http.get(
+    `/student/institutes/${encodeURIComponent(instituteId)}/dashboard`,
+    {
+      instituteId,
+      signal,
+    }
+  )
+
+  return studentDashboardResponseSchema.parse(response.data).data
+}
 
 export async function getDashboardPracticeTests(
   instituteId: string,
@@ -53,20 +71,16 @@ export async function getDashboardPracticeProgress(
   return practiceProgressResponseSchema.parse(response.data).data
 }
 
-/**
- * Fetches recent notifications and enforces client-side active institute scoping
- * and expiry filtering because the current backend route is cross-institute and
- * does not filter `expires_at`.
- */
 export async function getDashboardNotifications(
   instituteId: string,
   signal?: AbortSignal
 ): Promise<DashboardNotificationsResult> {
   const response = await http.get("/student/notifications", {
     params: {
-      limit: DASHBOARD_NOTIFICATIONS_FETCH_LIMIT,
+      institute_id: instituteId,
+      read_status: "all",
+      limit: DASHBOARD_NOTIFICATIONS_DISPLAY_LIMIT,
       offset: 0,
-      unread_only: "false",
     },
     instituteScoped: true,
     instituteId,
@@ -74,16 +88,28 @@ export async function getDashboardNotifications(
   })
 
   const parsed = studentNotificationsResponseSchema.parse(response.data)
-  const rawItems = parsed.data.notifications
-  const { items, wasFiltered } = filterAndScopeNotifications(
-    rawItems,
-    instituteId
-  )
+  const items = parsed.data.notifications
 
   return {
     items,
-    totalAcrossInstitutes: parsed.pagination?.total ?? rawItems.length,
-    fetchedCount: rawItems.length,
-    wasFiltered,
+    total: parsed.pagination?.total ?? items.length,
+    limit: parsed.pagination?.limit ?? DASHBOARD_NOTIFICATIONS_DISPLAY_LIMIT,
+    offset: parsed.pagination?.offset ?? 0,
   }
+}
+
+export async function getDashboardNotificationUnreadCount(
+  instituteId: string,
+  signal?: AbortSignal
+): Promise<StudentNotificationUnreadCount> {
+  const response = await http.get("/student/notifications/unread-count", {
+    params: {
+      institute_id: instituteId,
+    },
+    instituteScoped: true,
+    instituteId,
+    signal,
+  })
+
+  return studentNotificationUnreadCountResponseSchema.parse(response.data).data
 }

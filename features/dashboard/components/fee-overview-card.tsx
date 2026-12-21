@@ -1,6 +1,6 @@
 "use client"
 
-import { WalletIcon } from "lucide-react"
+import { AlertTriangleIcon, CalendarIcon, WalletIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import {
@@ -11,28 +11,72 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { DashboardSectionUnavailable } from "@/features/dashboard/components/section-state"
-import type { StudentContextEnrollment } from "@/features/institutes/types"
+import {
+  DashboardSectionEmpty,
+  DashboardSectionSkeleton,
+} from "@/features/dashboard/components/section-state"
+import type {
+  DashboardEnrollment,
+  DashboardInstallment,
+  StudentFeeSummary,
+} from "@/features/dashboard/types"
+import {
+  DASHBOARD_INSTALLMENTS_PREVIEW,
+  formatInstituteDate,
+  formatMoney,
+  parseMoneyAmount,
+} from "@/features/dashboard/utils"
+import { cn } from "@/lib/utils"
 
 type FeeOverviewCardProps = {
-  feesEnabled: boolean
-  enrollments: StudentContextEnrollment[]
+  timeZone: string
+  isLoading: boolean
+  summary?: StudentFeeSummary
+  enrollments: DashboardEnrollment[]
 }
 
 export function FeeOverviewCard({
-  feesEnabled,
+  timeZone,
+  isLoading,
+  summary,
   enrollments,
 }: FeeOverviewCardProps) {
-  const courseNames = enrollments
-    .map((enrollment) => enrollment.course?.name)
-    .filter((name): name is string => Boolean(name))
+  const courseNameById = new Map<string, string>()
+  for (const enrollment of enrollments) {
+    if (enrollment.course?.id && enrollment.course?.name) {
+      courseNameById.set(enrollment.course.id, enrollment.course.name)
+    }
+  }
+
+  const overdueAmount = parseMoneyAmount(summary?.overdue_amount)
+  const outstandingAmount = parseMoneyAmount(summary?.outstanding_balance)
+  const hasOverdue = overdueAmount > 0
+  const isSettled =
+    summary !== undefined &&
+    summary.agreement_count > 0 &&
+    outstandingAmount <= 0 &&
+    !hasOverdue
+  const isMultiCurrency = summary?.currency === "MULTI"
+  const nextDueLabel = formatInstituteDate(summary?.next_due_date, timeZone)
+  const overdueInstallments = summary?.overdue_installments ?? []
+  const upcomingInstallments = (summary?.upcoming_installments ?? []).slice(
+    0,
+    DASHBOARD_INSTALLMENTS_PREVIEW
+  )
 
   return (
     <Card aria-labelledby="fee-overview-title">
       <CardHeader>
         <div className="flex items-center gap-2.5">
           <div
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground"
+            className={cn(
+              "flex size-9 shrink-0 items-center justify-center rounded-xl",
+              hasOverdue
+                ? "bg-error-soft text-error-soft-foreground"
+                : isSettled
+                  ? "bg-success-soft text-success-soft-foreground"
+                  : "bg-warning-soft text-warning-soft-foreground"
+            )}
             aria-hidden="true"
           >
             <WalletIcon className="size-4" />
@@ -44,45 +88,206 @@ export function FeeOverviewCard({
             </CardDescription>
           </div>
         </div>
-        <CardAction>
-          <Badge variant={feesEnabled ? "warning" : "secondary"}>
-            {feesEnabled ? "API pending" : "Unavailable"}
-          </Badge>
-        </CardAction>
+        {!isLoading && summary && summary.agreement_count > 0 ? (
+          <CardAction>
+            <Badge
+              variant={
+                hasOverdue ? "error" : isSettled ? "success" : "warning"
+              }
+            >
+              {hasOverdue ? "Overdue" : isSettled ? "Paid" : "Due"}
+            </Badge>
+          </CardAction>
+        ) : null}
       </CardHeader>
 
-      <CardContent className="space-y-2.5">
-        {!feesEnabled ? (
-          <DashboardSectionUnavailable
-            reason="disabled"
-            title="Fees module not enabled"
-            description="Fees & Billing is not currently enabled for this institute."
+      <CardContent className="space-y-3.5">
+        {isLoading ? (
+          <DashboardSectionSkeleton rows={2} />
+        ) : !summary || summary.agreement_count === 0 ? (
+          <DashboardSectionEmpty
+            icon={WalletIcon}
+            tone="secondary"
+            title="No fee agreements found"
+            description="Fee balances and installment schedules will appear here once an agreement is assigned."
           />
         ) : (
           <>
-            <DashboardSectionUnavailable
-              reason="pending_api"
-              icon={WalletIcon}
-              title="Student fee API not available yet"
-              description="Outstanding balance, upcoming installments, due dates, and overdue status will appear per course once student fee endpoints are launched."
-            />
-            {courseNames.length > 1 ? (
-              <div className="flex flex-wrap items-center gap-1.5 px-0.5 text-[11px] text-muted-foreground">
-                <span>Linked courses:</span>
-                {courseNames.map((name, index) => (
-                  <Badge
-                    key={`${name}-${index}`}
-                    variant="outline"
-                    className="px-2 py-0.5 text-[10px] font-medium"
-                  >
-                    {name}
-                  </Badge>
-                ))}
+            {/* Outstanding Balance highlight */}
+            <div className="rounded-xl border border-border bg-surface-subtle p-3.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Outstanding Balance
+                  </p>
+                  <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+                    {formatMoney(summary.outstanding_balance, summary.currency)}
+                  </p>
+                </div>
+                {nextDueLabel ? (
+                  <div className="shrink-0 text-right">
+                    <p className="text-[11px] text-muted-foreground">
+                      Next due
+                    </p>
+                    <p className="text-xs font-semibold text-foreground tabular-nums">
+                      {nextDueLabel}
+                    </p>
+                  </div>
+                ) : null}
               </div>
+
+              {isMultiCurrency ? (
+                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                  Totals span multiple currencies across your enrollments.
+                </p>
+              ) : null}
+
+              <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border/80 pt-2.5">
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground">Effective</p>
+                  <p className="truncate text-xs font-semibold text-foreground tabular-nums">
+                    {formatMoney(summary.effective_amount, summary.currency)}
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground">Paid</p>
+                  <p className="truncate text-xs font-semibold text-success-soft-foreground tabular-nums">
+                    {formatMoney(summary.paid_amount, summary.currency)}
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground">Overdue</p>
+                  <p
+                    className={cn(
+                      "truncate text-xs font-semibold tabular-nums",
+                      hasOverdue
+                        ? "text-error-soft-foreground"
+                        : "text-foreground"
+                    )}
+                  >
+                    {formatMoney(summary.overdue_amount, summary.currency)}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Overdue installments */}
+            {overdueInstallments.length > 0 ? (
+              <div className="space-y-2">
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-error-soft-foreground">
+                  <AlertTriangleIcon
+                    className="size-3.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Overdue Installments ({overdueInstallments.length})
+                  </span>
+                </p>
+                <ul className="space-y-1.5">
+                  {overdueInstallments.map((inst) => (
+                    <InstallmentRow
+                      key={inst.installment_id}
+                      installment={inst}
+                      currency={summary.currency}
+                      timeZone={timeZone}
+                      courseName={
+                        inst.course_id
+                          ? courseNameById.get(inst.course_id)
+                          : undefined
+                      }
+                      overdue
+                    />
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {/* Upcoming installments */}
+            {upcomingInstallments.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Upcoming Installments
+                </p>
+                <ul className="space-y-1.5">
+                  {upcomingInstallments.map((inst) => (
+                    <InstallmentRow
+                      key={inst.installment_id}
+                      installment={inst}
+                      currency={summary.currency}
+                      timeZone={timeZone}
+                      courseName={
+                        inst.course_id
+                          ? courseNameById.get(inst.course_id)
+                          : undefined
+                      }
+                    />
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {overdueInstallments.length === 0 &&
+            upcomingInstallments.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No upcoming or overdue installments right now.
+              </p>
             ) : null}
           </>
         )}
       </CardContent>
     </Card>
+  )
+}
+
+function InstallmentRow({
+  installment,
+  currency,
+  timeZone,
+  courseName,
+  overdue = false,
+}: {
+  installment: DashboardInstallment
+  currency: string | null
+  timeZone: string
+  courseName?: string
+  overdue?: boolean
+}) {
+  const dueLabel = formatInstituteDate(installment.due_date, timeZone)
+
+  return (
+    <li
+      className={cn(
+        "flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2",
+        overdue
+          ? "border-error/25 bg-error-soft/40"
+          : "border-border bg-surface-subtle"
+      )}
+    >
+      <div className="min-w-0">
+        <p className="inline-flex items-center gap-1 text-xs font-medium text-foreground tabular-nums">
+          <CalendarIcon
+            className={cn(
+              "size-3 shrink-0",
+              overdue ? "text-error-soft-foreground" : "text-muted-foreground"
+            )}
+            aria-hidden="true"
+          />
+          <span>{dueLabel ?? installment.due_date}</span>
+        </p>
+        {courseName ? (
+          <p className="truncate text-[11px] text-muted-foreground">
+            {courseName}
+          </p>
+        ) : null}
+      </div>
+      <span
+        className={cn(
+          "shrink-0 text-xs font-semibold tabular-nums",
+          overdue ? "text-error-soft-foreground" : "text-foreground"
+        )}
+      >
+        {formatMoney(installment.amount, currency)}
+      </span>
+    </li>
   )
 }

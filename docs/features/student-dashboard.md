@@ -1,37 +1,32 @@
 # SP-04 — Student Dashboard
 
-**Status:** Implemented (Frontend SP-04; backend dashboard aggregate is available but not yet integrated)
+**Status:** Integrated (Frontend SP-04 connected to `GET /v1/student/institutes/:instituteId/dashboard`, practice APIs, and institute-scoped notification contracts)
 **Builds on:** SP-02 (`docs/features/student-auth-institute-context.md`), SP-03 (`docs/features/application-shell-navigation.md`)
 **API Contract Source:** [`docs/api/README.md`](../api/README.md)
 
 ## Overview
 
-Implements the mobile-first Student Portal dashboard at `/home` using the existing application shell, design system tokens, authenticated student session, validated institute context, and synchronized `docs/api/` contracts. Zero mock data, fabricated statistics, or unsupported endpoints are used.
+Implements the mobile-first Student Portal dashboard at `/home` using the existing application shell, design system tokens, authenticated student session, validated institute context, and synchronized `docs/api/` contracts. Zero mock data, fabricated statistics, placeholder balances, or unsupported announcements are rendered.
 
 ## API Integration (Actual Mounted Endpoints)
 
 | Dashboard Section | Data Source | Status | Entitlement / Scoping Notes |
 | --- | --- | --- | --- |
-| Welcome, greeting, courses & batches | `GET /v1/student/institutes/:instituteId/context` (cached by shell) | `READY` | Zero extra API call. Supports 0, 1, or multiple active/on-hold enrollments and active batch assignments. Greeting and date use `institute.timezone`. |
-| Dashboard aggregate | `GET /v1/student/institutes/:instituteId/dashboard` | **Available; not currently called** | Integrate bounded aggregate and validate module disabled shapes. Announcements remain `{available:false,items:[]}`. |
-| Today's Schedule | Dashboard `academic.schedule.today_lectures`; detail APIs `.../lectures`, `.../timetables`, `.../holidays` | **Available; not currently called** | Gated by academic entitlement; actual lecture records and institute-local dates. |
-| Attendance Overview | Dashboard `academic.attendance.summary`; detail `.../attendance-summary` | **Available; not currently called** | Gated by `academic.enabled`; use authoritative summary and preserve null for no eligible denominator. |
-| Practice Accuracy KPI & Practice Tests | Existing direct integration | `GET .../practice-progress` and `GET .../practice-tests` | Keep strictly labeled Practice per `DECISIONS.md [003]`. Full start/save/submit/retry APIs now exist; dashboard still does not provide an attempt UI. |
-| Assignments & Official Exams | Dashboard pending assignments/upcoming exams; module APIs in API docs | **Available; not currently called** | Keep official exam results distinct from practice. |
-| Fee Overview | Dashboard `finances.summary` and module installment endpoint | **Available; not currently called** | Gate independently on `fees.enabled`; use authoritative finance summary. |
-| Recent Updates (Notifications) | `GET /v1/student/notifications?institute_id=:instituteId...`; `GET .../unread-count?institute_id=:instituteId` | **Existing integration requires correction** | Pass institute filter so backend scopes before page/count. Remove reliance on post-pagination client filtering. Announcements remain unsupported. |
-| Quick Actions | Navigation config (`config/navigation.ts` routes) | `READY` | Links only to existing routes (`/learn`, `/exams`, `/progress`, `/profile`), respecting `academic.enabled`. |
-
-## Frontend Integration Corrections
-
-1. Integrate the bounded `/dashboard` aggregate for schedule, attendance, assignments, exams, results, finance and notifications; preserve independent disabled-module handling.
-2. Change notification list and unread-count calls to send the selected `institute_id`; backend filtering and expiry exclusion occur before pagination/count.
-3. Remove obsolete “API pending” states for supported modules. Keep announcements unavailable.
-4. Keep practice data labeled separately from official results. SP-BE-15 practice writes are available, but no dashboard attempt UI is required by the aggregate contract.
+| Welcome, greeting, courses & batches | `GET /v1/student/institutes/:instituteId/dashboard` (context fallback during initial load) | `INTEGRATED` | Uses institute-local timezone, student name/code/photo, and active/on-hold enrollments with assigned batches and roll numbers. |
+| Today's Schedule & Upcoming Lectures | Dashboard `academic.schedule` (`today_lectures`, `upcoming_lectures`) | `INTEGRATED` | Hidden when `academic.enabled` is false. Renders institute-local times/dates and status badges. |
+| Attendance Summary KPI | Dashboard `academic.attendance.summary` | `INTEGRATED` | Hidden when `academic.enabled` is false. Uses backend `lectures.attendance_percentage`; preserves `—` when `null` or zero denominator. Keeps daily attendance distinct. |
+| Pending Assignments | Dashboard `academic.assignments.pending` | `INTEGRATED` | Hidden when `academic.enabled` is false. Shows `Returned` / `Pending` status and due date; links to `/learn`. |
+| Upcoming Examinations & Recent Results | Dashboard `academic.examinations` | `INTEGRATED` | Hidden when `academic.enabled` is false. Strictly labeled `Official` and kept separate from practice tests per `DECISIONS.md [003]`. |
+| Practice Accuracy KPI & Practice Tests | `GET .../practice-progress` and `GET .../practice-tests` | `INTEGRATED` | Hidden when `academic.enabled` is false. Kept strictly labeled `Practice` / `Practice Only`. |
+| Fee Overview & Installments | Dashboard `finances.summary` | `INTEGRATED` | Hidden independently when `fees.enabled` is false. Shows authoritative balances, `MULTI` currency note, overdue and upcoming installments. |
+| Recent Notifications & Unread Count | Dashboard `notifications` (`recent`, `unread_count`) | `INTEGRATED` | Uses backend-scoped recent notifications and authoritative `unread_count` with zero redundant `/student/notifications` request on `/home`. |
+| Standalone Notification Helpers | `GET /v1/student/notifications?institute_id=...`, `GET .../unread-count?institute_id=...` | `INTEGRATED` | Temporary client-side institute/expiry filtering removed. Not invoked redundantly on `/home`. |
+| Announcements | Dashboard `announcements` (`available: false`) | `HIDDEN` | Remains unsupported in backend; omitted from UI. |
+| Quick Actions | Navigation config (`config/navigation.ts`) | `INTEGRATED` | Links only to existing routes, respecting `academic.enabled`. |
 
 ## Institute Switching & Isolation
 
 - Dashboard query keys nest under `["student", "institute-scoped", authId ?? "anonymous", instituteId, "dashboard", ...]`, automatically canceled and purged on `selectInstitute()` and logout.
-- Queries are disabled while `isTransitioning` is `true` and when required entitlements are disabled.
-- `StudentAppShell` keys `<main>` content by `institute.id`, preventing stale component state when switching institutes.
-- Every section handles loading, empty, error (with Retry), and unavailable states independently.
+- Queries are disabled while `isTransitioning` is `true` and gated by institute entitlements and backend-provided module availability.
+- `StudentAppShell` keys `<main>` content by `institute.id`, preventing stale component state across switches.
+- Loading, empty, error (with Retry), and hidden unavailable states avoid displaying misleading zero values or fake placeholders.
