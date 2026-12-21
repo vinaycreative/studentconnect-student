@@ -875,7 +875,7 @@ function LiveAttemptWorkspace({
   )
 }
 
-function QuestionStem({ question }: { question: CompetitiveAttemptQuestion }) {
+export function QuestionStem({ question }: { question: CompetitiveAttemptQuestion }) {
   const { text, imageUrls } = React.useMemo(
     () => extractContentParts(question.content),
     [question.content]
@@ -917,7 +917,7 @@ function QuestionStem({ question }: { question: CompetitiveAttemptQuestion }) {
   )
 }
 
-function QuestionOptionsList({
+export function QuestionOptionsList({
   question,
   selectedOptionIds,
   disabled,
@@ -1019,7 +1019,7 @@ function QuestionOptionsList({
   )
 }
 
-function AnswerSaveStatusBanner({
+export function AnswerSaveStatusBanner({
   saveState,
   isAnswered,
   nowMs,

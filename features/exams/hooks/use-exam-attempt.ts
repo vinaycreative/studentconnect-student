@@ -17,6 +17,7 @@ import {
   isAttemptFinalized,
   isMultipleChoiceQuestion,
   mapAttemptError,
+  type MappedAttemptError,
 } from "@/features/exams/attempt-utils"
 import { examsQueryKeys } from "@/features/exams/query-keys"
 import type {
@@ -25,6 +26,8 @@ import type {
   CompetitiveAttemptQuestion,
   LocalQuestionDraft,
   QuestionSaveState,
+  SaveExamAnswerRequest,
+  SaveExamAnswerResponse,
   StartCompetitiveAttemptRequest,
 } from "@/features/exams/types"
 
@@ -120,25 +123,52 @@ const DEFAULT_SAVE_STATE: QuestionSaveState = {
   versionConflict: false,
 }
 
+export type AttemptControllerAdapter = {
+  /** Cache key for this attempt; isolates practice and competitive caches. */
+  attemptQueryKey: readonly unknown[]
+  /** Broadcast channel name to keep competitive and practice events isolated. */
+  channelName?: string
+  /** Optional explicit flag for untimed attempts (no countdown/auto-expiry). */
+  isUntimed?: boolean
+  /** Answer persistence implementation (defaults to competitive exam API). */
+  saveAnswer: (
+    questionId: string,
+    input: SaveExamAnswerRequest
+  ) => Promise<SaveExamAnswerResponse>
+  /** Submission implementation (defaults to competitive exam API). */
+  submitAttempt: () => Promise<CompetitiveAttemptPayload>
+  /** Error mapper for lifecycle and concurrency codes. */
+  mapError?: (error: unknown) => MappedAttemptError
+  /** Optional cache invalidation hook executed after successful submission. */
+  onAfterSubmit?: () => void
+}
+
 export function useExamAttemptController({
   instituteId,
   examId,
   attemptId,
   payload,
   onSyncAuthoritative,
+  adapter,
 }: {
   instituteId: string
   examId: string
   attemptId: string
   payload: CompetitiveAttemptPayload | undefined
   onSyncAuthoritative: () => Promise<CompetitiveAttemptPayload | undefined>
+  adapter?: AttemptControllerAdapter
 }) {
   const queryClient = useQueryClient()
   const { authId } = useStudentAuth()
-  const attemptQueryKey = React.useMemo(
+  const defaultQueryKey = React.useMemo(
     () => examsQueryKeys.attempt(authId, instituteId, examId, attemptId),
     [authId, instituteId, examId, attemptId]
   )
+  const attemptQueryKey = adapter?.attemptQueryKey ?? defaultQueryKey
+  const channelName = adapter?.channelName ?? ATTEMPT_CHANNEL_NAME
+  const resolveError = adapter?.mapError ?? mapAttemptError
+  const isTimed =
+    !adapter?.isUntimed && Boolean(payload?.attempt.deadline_at)
 
   const [currentIndex, setCurrentIndex] = React.useState(0)
   const [drafts, setDrafts] = React.useState<Record<string, LocalQuestionDraft>>({})
@@ -185,7 +215,7 @@ export function useExamAttemptController({
     if (typeof BroadcastChannel === "undefined") {
       return
     }
-    const channel = new BroadcastChannel(ATTEMPT_CHANNEL_NAME)
+    const channel = new BroadcastChannel(channelName)
     channelRef.current = channel
 
     channel.onmessage = (event: MessageEvent<AttemptBroadcastMessage>) => {
@@ -216,7 +246,7 @@ export function useExamAttemptController({
       channel.close()
       channelRef.current = null
     }
-  }, [instituteId, examId, attemptId, onSyncAuthoritative])
+  }, [channelName, instituteId, examId, attemptId, onSyncAuthoritative])
 
   const questions = React.useMemo(() => payload?.questions ?? [], [payload])
   const clampedIndex =
@@ -228,11 +258,12 @@ export function useExamAttemptController({
   const finalized = payload ? isAttemptFinalized(payload.attempt) : false
 
   const remainingSeconds = React.useMemo(
-    () => computeRemainingSeconds(payload ?? null, nowMs),
-    [payload, nowMs]
+    () => (isTimed ? computeRemainingSeconds(payload ?? null, nowMs) : 0),
+    [isTimed, payload, nowMs]
   )
 
-  const isLocked = !active || remainingSeconds <= 0 || isSubmitting || isReconcilingExpiry
+  const isLocked =
+    !active || (isTimed && remainingSeconds <= 0) || isSubmitting || isReconcilingExpiry
 
   // Update server answer inside TanStack Query cache without wiping newer drafts
   const commitServerAnswerToCache = React.useCallback(
@@ -302,9 +333,9 @@ export function useExamAttemptController({
     return () => window.clearInterval(interval)
   }, [payload, active])
 
-  // Reconcile immediately when server deadline reaches zero
+  // Reconcile immediately when server deadline reaches zero (timed attempts only)
   React.useEffect(() => {
-    if (!payload || !active || remainingSeconds > 0) {
+    if (!isTimed || !payload || !active || remainingSeconds > 0) {
       return
     }
     if (expiryTriggeredForAttemptRef.current === attemptId) {
@@ -328,7 +359,7 @@ export function useExamAttemptController({
     }
 
     void reconcile()
-  }, [payload, active, remainingSeconds, attemptId, reconcileWithAuthoritativeAttempt])
+  }, [isTimed, payload, active, remainingSeconds, attemptId, reconcileWithAuthoritativeAttempt])
 
   // Reconcile timing & status when tab regains visibility/focus
   React.useEffect(() => {
@@ -425,17 +456,20 @@ export function useExamAttemptController({
             }))
 
             try {
-              const saved = await saveCompetitiveAttemptAnswer(
-                instituteId,
-                examId,
-                attemptId,
-                questionId,
-                {
-                  expected_version: expectedVersion,
-                  selected_option_ids: draft.selectedOptionIds,
-                  marked_for_review: draft.markedForReview,
-                }
-              )
+              const savePayload: SaveExamAnswerRequest = {
+                expected_version: expectedVersion,
+                selected_option_ids: draft.selectedOptionIds,
+                marked_for_review: draft.markedForReview,
+              }
+              const saved = adapter
+                ? await adapter.saveAnswer(questionId, savePayload)
+                : await saveCompetitiveAttemptAnswer(
+                    instituteId,
+                    examId,
+                    attemptId,
+                    questionId,
+                    savePayload
+                  )
 
               if (!mountedRef.current) {
                 return true
@@ -505,7 +539,7 @@ export function useExamAttemptController({
               if (!mountedRef.current) {
                 return false
               }
-              const mapped = mapAttemptError(error)
+              const mapped = resolveError(error)
 
               if (mapped.attemptExpired || mapped.attemptNotActive) {
                 setBannerMessage({
@@ -570,9 +604,11 @@ export function useExamAttemptController({
       return promise
     },
     [
+      adapter,
       instituteId,
       examId,
       attemptId,
+      resolveError,
       commitServerAnswerToCache,
       reconcileWithAuthoritativeAttempt,
     ]
@@ -811,11 +847,9 @@ export function useExamAttemptController({
         await Promise.all([...inFlightByQuestionRef.current.values()])
       }
 
-      const finalizedPayload = await submitCompetitiveAttempt(
-        instituteId,
-        examId,
-        attemptId
-      )
+      const finalizedPayload = adapter
+        ? await adapter.submitAttempt()
+        : await submitCompetitiveAttempt(instituteId, examId, attemptId)
 
       queryClient.setQueryData(attemptQueryKey, finalizedPayload)
       latestPayloadRef.current = finalizedPayload
@@ -830,14 +864,18 @@ export function useExamAttemptController({
         attemptId,
       } satisfies AttemptBroadcastMessage)
 
-      void queryClient.invalidateQueries({
-        queryKey: examsQueryKeys.detail(authId, instituteId, examId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: examsQueryKeys.root(authId, instituteId),
-        predicate: (query) =>
-          Array.isArray(query.queryKey) && query.queryKey[5] === "list",
-      })
+      if (adapter?.onAfterSubmit) {
+        adapter.onAfterSubmit()
+      } else {
+        void queryClient.invalidateQueries({
+          queryKey: examsQueryKeys.detail(authId, instituteId, examId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: examsQueryKeys.root(authId, instituteId),
+          predicate: (query) =>
+            Array.isArray(query.queryKey) && query.queryKey[5] === "list",
+        })
+      }
 
       return true
     } catch (error) {
@@ -848,7 +886,7 @@ export function useExamAttemptController({
         return true
       }
 
-      const mapped = mapAttemptError(error)
+      const mapped = resolveError(error)
       setSubmitError(mapped.message)
       return false
     } finally {
@@ -858,10 +896,12 @@ export function useExamAttemptController({
       }
     }
   }, [
+    adapter,
     instituteId,
     examId,
     attemptId,
     authId,
+    resolveError,
     queryClient,
     attemptQueryKey,
     persistQuestion,

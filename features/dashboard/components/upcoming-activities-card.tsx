@@ -429,7 +429,7 @@ export function UpcomingActivitiesCard({
                 return (
                   <li key={test.id}>
                     <Link
-                      href="/exams/practice"
+                      href={`/exams/practice/${encodeURIComponent(test.id)}`}
                       className="flex flex-col gap-2 rounded-xl border border-border bg-surface-subtle p-3 transition-colors outline-none hover:border-primary/30 hover:bg-card focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0 flex-1 space-y-1">

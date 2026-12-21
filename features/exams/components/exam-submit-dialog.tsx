@@ -31,6 +31,10 @@ type ExamSubmitDialogProps = {
   onOpenChange: (open: boolean) => void
   examName: string
   remainingSeconds: number
+  isUntimed?: boolean
+  title?: string
+  submitLabel?: string
+  backLabel?: string
   summary: {
     total: number
     answered: number
@@ -50,6 +54,10 @@ export function ExamSubmitDialog({
   onOpenChange,
   examName,
   remainingSeconds,
+  isUntimed = false,
+  title = "Review & Submit Exam",
+  submitLabel = "Submit Final Exam",
+  backLabel = "Back to Exam",
   summary,
   isSubmitting,
   submitError,
@@ -83,7 +91,7 @@ export function ExamSubmitDialog({
         className="sm:max-w-[520px]"
       >
         <DialogHeader className="pb-2">
-          <DialogTitle>Review &amp; Submit Exam</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             Confirm your final submission for{" "}
             <span className="font-semibold text-foreground">{examName}</span>.
@@ -92,25 +100,35 @@ export function ExamSubmitDialog({
         </DialogHeader>
 
         <div className="space-y-4 overflow-y-auto px-5 pb-5 sm:px-6">
-          {/* Remaining time highlight */}
-          <div
-            className={cn(
-              "flex items-center justify-between rounded-xl border px-4 py-3 text-sm tabular-nums",
-              urgency === "critical" || urgency === "expired"
-                ? "border-error/30 bg-error-soft text-error-soft-foreground"
-                : urgency === "warning"
-                  ? "border-warning/30 bg-warning-soft text-warning-soft-foreground"
-                  : "border-border bg-surface-subtle text-foreground"
-            )}
-          >
-            <span className="inline-flex items-center gap-2 font-medium">
-              <ClockIcon className="size-4 shrink-0" aria-hidden="true" />
-              <span>Remaining Time</span>
-            </span>
-            <span className="font-mono text-base font-bold">
-              {formatTimerClock(remainingSeconds)}
-            </span>
-          </div>
+          {/* Remaining time highlight (hidden for untimed practice tests) */}
+          {isUntimed ? (
+            <div className="flex items-center justify-between rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm text-foreground">
+              <span className="inline-flex items-center gap-2 font-medium">
+                <ClockIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span>Timing</span>
+              </span>
+              <span className="font-semibold text-foreground">Untimed</span>
+            </div>
+          ) : (
+            <div
+              className={cn(
+                "flex items-center justify-between rounded-xl border px-4 py-3 text-sm tabular-nums",
+                urgency === "critical" || urgency === "expired"
+                  ? "border-error/30 bg-error-soft text-error-soft-foreground"
+                  : urgency === "warning"
+                    ? "border-warning/30 bg-warning-soft text-warning-soft-foreground"
+                    : "border-border bg-surface-subtle text-foreground"
+              )}
+            >
+              <span className="inline-flex items-center gap-2 font-medium">
+                <ClockIcon className="size-4 shrink-0" aria-hidden="true" />
+                <span>Remaining Time</span>
+              </span>
+              <span className="font-mono text-base font-bold">
+                {formatTimerClock(remainingSeconds)}
+              </span>
+            </div>
+          )}
 
           {/* Summary Stat Grid */}
           <div className="grid grid-cols-2 gap-3 tabular-nums">
@@ -204,7 +222,7 @@ export function ExamSubmitDialog({
             disabled={isSubmitting}
             className="w-full"
           >
-            Back to Exam
+            {backLabel}
           </Button>
           <Button
             type="button"
@@ -220,7 +238,7 @@ export function ExamSubmitDialog({
             ) : (
               <>
                 <SendIcon className="size-4" aria-hidden="true" />
-                <span>Submit Final Exam</span>
+                <span>{submitLabel}</span>
               </>
             )}
           </Button>
