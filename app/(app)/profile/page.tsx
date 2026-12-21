@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
-import { UserIcon } from "lucide-react"
 
-import { ModulePlaceholder } from "@/components/common/module-placeholder"
+import { StudentProfileView } from "@/features/profile"
 
 export const instant = false
 
@@ -10,12 +9,5 @@ export const metadata: Metadata = {
 }
 
 export default function ProfilePage() {
-  return (
-    <ModulePlaceholder
-      icon={UserIcon}
-      tone="primary"
-      title="Profile"
-      description="Your student profile, digital ID card, enrollments, and account settings will appear here in upcoming releases."
-    />
-  )
+  return <StudentProfileView />
 }
