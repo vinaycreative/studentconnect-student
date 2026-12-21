@@ -49,7 +49,11 @@ export function RecentUpdatesCard({
   const unreadCount = notifications.data?.unread_count ?? 0
 
   return (
-    <Card aria-labelledby="recent-updates-title">
+    <Card
+      id="notifications"
+      className="scroll-mt-20"
+      aria-labelledby="recent-updates-title"
+    >
       <CardHeader>
         <div className="flex items-center gap-2.5">
           <div

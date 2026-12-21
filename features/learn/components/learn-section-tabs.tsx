@@ -7,6 +7,7 @@ import {
   CalendarCheck2Icon,
   CalendarClockIcon,
   CalendarDaysIcon,
+  FileCheck2Icon,
   FolderOpenIcon,
 } from "lucide-react"
 
@@ -31,6 +32,15 @@ const LEARN_TABS = [
     isActive: (pathname: string) =>
       pathname === "/learn/materials" ||
       pathname.startsWith("/learn/materials/"),
+  },
+  {
+    id: "assignments",
+    label: "Assignments",
+    href: "/learn/assignments",
+    icon: FileCheck2Icon,
+    isActive: (pathname: string) =>
+      pathname === "/learn/assignments" ||
+      pathname.startsWith("/learn/assignments/"),
   },
   {
     id: "schedule",
@@ -62,7 +72,7 @@ const LEARN_TABS = [
 
 export function LearnSectionTabs({
   title = "Learn",
-  subtitle = "Your enrolled courses, materials, assigned batches, schedule, timetable, and attendance",
+  subtitle = "Your enrolled courses, materials, assignments, schedule, timetable, and attendance",
 }: {
   title?: string
   subtitle?: string

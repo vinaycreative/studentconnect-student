@@ -122,10 +122,25 @@ export function UpcomingActivitiesCard({
               </Badge>
             </div>
             {!dashboardLoading && pendingAssignments.length > 0 ? (
-              <span className="text-[11px] text-muted-foreground tabular-nums">
-                {pendingAssignments.length} pending
-              </span>
-            ) : null}
+              <div className="flex items-center gap-2.5">
+                <span className="text-[11px] text-muted-foreground tabular-nums">
+                  {pendingAssignments.length} pending
+                </span>
+                <Link
+                  href="/learn/assignments"
+                  className="text-[11px] font-semibold text-primary hover:underline"
+                >
+                  View all
+                </Link>
+              </div>
+            ) : (
+              <Link
+                href="/learn/assignments"
+                className="text-[11px] font-semibold text-primary hover:underline"
+              >
+                Assignments
+              </Link>
+            )}
           </div>
 
           {dashboardLoading ? (
@@ -149,7 +164,7 @@ export function UpcomingActivitiesCard({
                 return (
                   <li key={assignment.id}>
                     <Link
-                      href="/learn"
+                      href={`/learn/assignments/${encodeURIComponent(assignment.id)}`}
                       className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-subtle p-3 transition-colors outline-none hover:border-primary/30 hover:bg-card focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <div className="min-w-0 flex-1 space-y-1">
