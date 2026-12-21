@@ -78,7 +78,9 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
     return query ? `${pathname}?${query}` : pathname
   }, [pathname, searchParams])
 
-  const isExamAttemptRoute = /^\/exams\/[^/]+\/attempt(?:\/|$)/.test(pathname)
+  const isExamAttemptRoute =
+    /^\/exams\/[^/]+\/attempt(?:\/|$)/.test(pathname) ||
+    /^\/exams\/practice\/[^/]+\/attempts\/[^/]+(?:\/)?$/.test(pathname)
 
   // Re-apply institute branding whenever branding payload or Light/Dark mode changes.
   React.useEffect(() => {
