@@ -1,6 +1,12 @@
 "use client"
 
-import { AlertTriangleIcon, CalendarIcon, WalletIcon } from "lucide-react"
+import Link from "next/link"
+import {
+  AlertTriangleIcon,
+  ArrowRightIcon,
+  CalendarIcon,
+  WalletIcon,
+} from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import {
@@ -232,6 +238,36 @@ export function FeeOverviewCard({
                 No upcoming or overdue installments right now.
               </p>
             ) : null}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/80 pt-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href="/fees/installments"
+                  className="font-medium text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Installments
+                </Link>
+                <Link
+                  href="/fees/payments"
+                  className="font-medium text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Payments
+                </Link>
+                <Link
+                  href="/fees/receipts"
+                  className="font-medium text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Receipts
+                </Link>
+              </div>
+              <Link
+                href="/fees"
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 font-semibold text-primary hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span>View details</span>
+                <ArrowRightIcon className="size-3" aria-hidden="true" />
+              </Link>
+            </div>
           </>
         )}
       </CardContent>
@@ -255,39 +291,42 @@ function InstallmentRow({
   const dueLabel = formatInstituteDate(installment.due_date, timeZone)
 
   return (
-    <li
-      className={cn(
-        "flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2",
-        overdue
-          ? "border-error/25 bg-error-soft/40"
-          : "border-border bg-surface-subtle"
-      )}
-    >
-      <div className="min-w-0">
-        <p className="inline-flex items-center gap-1 text-xs font-medium text-foreground tabular-nums">
-          <CalendarIcon
-            className={cn(
-              "size-3 shrink-0",
-              overdue ? "text-error-soft-foreground" : "text-muted-foreground"
-            )}
-            aria-hidden="true"
-          />
-          <span>{dueLabel ?? installment.due_date}</span>
-        </p>
-        {courseName ? (
-          <p className="truncate text-[11px] text-muted-foreground">
-            {courseName}
-          </p>
-        ) : null}
-      </div>
-      <span
+    <li>
+      <Link
+        href={`/fees/agreements/${encodeURIComponent(installment.agreement_id)}`}
         className={cn(
-          "shrink-0 text-xs font-semibold tabular-nums",
-          overdue ? "text-error-soft-foreground" : "text-foreground"
+          "flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2 transition-colors outline-none hover:border-primary/35 focus-visible:ring-2 focus-visible:ring-ring",
+          overdue
+            ? "border-error/25 bg-error-soft/40 hover:bg-error-soft/60"
+            : "border-border bg-surface-subtle hover:bg-card"
         )}
       >
-        {formatMoney(installment.amount, currency)}
-      </span>
+        <div className="min-w-0">
+          <p className="inline-flex items-center gap-1 text-xs font-medium text-foreground tabular-nums">
+            <CalendarIcon
+              className={cn(
+                "size-3 shrink-0",
+                overdue ? "text-error-soft-foreground" : "text-muted-foreground"
+              )}
+              aria-hidden="true"
+            />
+            <span>{dueLabel ?? installment.due_date}</span>
+          </p>
+          {courseName ? (
+            <p className="truncate text-[11px] text-muted-foreground">
+              {courseName}
+            </p>
+          ) : null}
+        </div>
+        <span
+          className={cn(
+            "shrink-0 text-xs font-semibold tabular-nums",
+            overdue ? "text-error-soft-foreground" : "text-foreground"
+          )}
+        >
+          {formatMoney(installment.amount, currency)}
+        </span>
+      </Link>
     </li>
   )
 }
