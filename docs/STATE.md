@@ -10,7 +10,7 @@
 - **Architecture:** READY (Project-specific architecture defined against `studentconnect-backend` @ `f6a01a4`; missing student API contracts explicitly marked `[PENDING BACKEND CONTRACT]`)
 - **Design System:** READY (`docs/DESIGN.md` derived from `design/system/student-portal-reference.jpg`; exact color tokens incl. `--primary-wash`/`--purple-soft`/`--teal-soft`/`--surface-subtle`, `BrandWave`, tuned `shadcn/ui` primitives, `/` wave preview, and `/design-system` 10-frame gallery built; interactive Chrome click check blocked by missing Chrome `DevToolsActivePort`)
 - **Project Status:** **PROJECT READY** (ready for product features as student-facing backend contracts become available)
-- **Active Branch:** `feature/student-profile-id-card`
+- **Active Branch:** `dev`
 - **Current Task:** SP-05 — Student Profile & Digital ID Card
 - **Current Phase:** Implemented and static verified (`typecheck`, `lint`, `build`); basic profile, academic enrollments, change password, active sessions, theme, institute switching, and logout are wired to real APIs. Extended profile details and Digital Student ID Card barcode/QR rendering remain blocked on missing student-facing backend endpoints.
 - **Human Approval Required:** NO (for SP-05 frontend).
@@ -36,13 +36,13 @@ Next.js `16.5.3` / React `19.3.1` / Tailwind CSS v4 (`@tailwindcss/turbopack: 4.
 
 ## Current Focus
 
-Completed **Stage 3: Design System** on `chore/project-setup`. `studentconnect-student` is now **`PROJECT READY`**.
+Completed **SP-02** through **SP-05** on `dev` (student auth & institute context, responsive application shell, student dashboard, and student profile/digital ID card preview + account security).
 
 ## Next
 
-1. Review/merge `chore/project-setup` into `main` when ready.
-2. In parallel (in `studentconnect-backend`): resolve `BE-15` product decisions, implement `/v1/auth/student/*` token issuance + multi-institute discovery/switch, institute branding endpoint, student CORS origin, and fix `GET /v1/student/achievements` multi-institute scoping.
-3. Start the first product feature on `feature/student-auth-institute-context` once the backend auth contract is ready (or build UI against approved contracts when defined).
+1. Run live authenticated browser E2E verification across SP-02–SP-05 using real multi-course and multi-institute student credentials (and Chrome remote debugging).
+2. In `studentconnect-backend`: add missing student-facing APIs (profile, digital ID card + persisted barcode format config, timetables/lectures/holidays, attendance, fees/installments/receipts, assignments, materials, offline exam schedules/results, announcements), resolve `BE-15` product decisions, fix `GET /v1/student/achievements` multi-institute/RLS bugs, and add institute scoping + expiry filtering to `/v1/student/notifications`.
+3. Wire remaining dashboard/profile/module sections as those student-facing backend contracts become available.
 
 ## Do NOT Touch / Already Locked
 
@@ -53,11 +53,11 @@ Completed **Stage 3: Design System** on `chore/project-setup`. `studentconnect-s
 
 ## Blockers
 
-- **Backend student auth missing (blocks all authenticated features):** `studentconnect-backend` has `student_auth` / `student_auth_sessions` schema and `requireStudentAuth` middleware, but no `/v1/auth/student/*` routes, token issuance, password/activation/reset flows, or `STUDENT_*` env config.
-- **Most student-facing APIs missing:** Only read-only practice discovery/progress/history/review, student notifications, finalized offline rankings, and achievements/consent are mounted. Missing: institute branding, dashboard, profile/digital ID card, courses/batches/timetables, holidays, attendance, fees/receipts, materials, assignments/submissions, offline exam schedules/results, formal performance, online competitive attempt engine, and practice attempt write APIs.
+- **Missing student-facing APIs (most non-auth modules):** Student auth, session management, and institute discovery/context are mounted (`READY`), and read-only practice tests/progress, notifications, finalized offline rankings, and achievements/consent are `PARTIAL`. Missing: extended student profile, digital ID card (+ persisted Code 128 / QR / both format config), timetables/lectures/holidays, attendance, fees/installments/receipts, materials, assignments/submissions, offline exam schedules/results, formal performance, online competitive attempt engine, announcements, and practice attempt write APIs.
 - **Known backend defects/dependencies:**
-  - `GET /v1/student/achievements` omits `:instituteId` and uses `.maybeSingle()`, breaking for multi-institute student identities.
+  - `GET /v1/student/achievements` omits `:instituteId` and uses `.maybeSingle()`, breaking multi-institute identities with `500`; `!inner` joins also lack student RLS policies and return `[]`.
+  - `GET /v1/student/notifications` lacks `:instituteId` scoping and `expires_at` filtering (dashboard filters client-side per page).
   - `studentconnect-backend` `BE-20` examination audit is `BLOCKED / NOT READY` (attempt engine, expiry worker, official result integration, load tests, and `BE-15` product approvals pending).
   - Shared file storage provider/policy is unapproved (blocks materials/assignments binary transfers and public student photos).
-  - Backend `CORS_ORIGINS` must include the Student Portal dev/prod origin(s).
-- **Verification note:** `typecheck`, `lint`, `build`, and `next start` HTTP/SSR/CSS token verification passed (`/` → `200`, `/design-system` → `200`, `/does-not-exist` → `404`). Live interactive browser click check could not connect to Chrome (`DevToolsActivePort` missing).
+  - Backend `CORS_ORIGINS` must include Student Portal dev/prod origin(s) for credentialed cookie refresh.
+- **Verification note:** Static checks (`typecheck`, `lint`, `build`) and SSR route checks pass. Live authenticated browser E2E verification and CRM ID card scanner verification remain blocked on real student credentials, backend ID card endpoint, and Chrome remote debugging (`DevToolsActivePort` missing).
