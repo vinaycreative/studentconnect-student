@@ -109,9 +109,12 @@ export function mapStudentAuthError(
   }
 }
 
-export function getSafeNextPath(rawNext: string | null | undefined): string {
+export function getSafeNextPath(
+  rawNext: string | null | undefined,
+  fallback = "/select-institute"
+): string {
   if (!rawNext) {
-    return "/select-institute"
+    return fallback
   }
   const trimmed = rawNext.trim()
   if (
@@ -119,7 +122,7 @@ export function getSafeNextPath(rawNext: string | null | undefined): string {
     trimmed.startsWith("//") ||
     trimmed.includes("\\")
   ) {
-    return "/select-institute"
+    return fallback
   }
   if (
     trimmed.startsWith("/login") ||
@@ -127,7 +130,7 @@ export function getSafeNextPath(rawNext: string | null | undefined): string {
     trimmed.startsWith("/forgot-password") ||
     trimmed.startsWith("/reset-password")
   ) {
-    return "/select-institute"
+    return fallback
   }
   return trimmed
 }

@@ -41,11 +41,11 @@ export function InstituteAvatar({
   size = "md",
   className,
 }: InstituteAvatarProps) {
-  const [imageError, setImageError] = React.useState(false)
+  const [failedUrl, setFailedUrl] = React.useState<string | null>(null)
   const config = SIZE_MAP[size]
   const canRenderImage =
     Boolean(logoUrl) &&
-    !imageError &&
+    failedUrl !== logoUrl &&
     /^https?:\/\//i.test(logoUrl ?? "")
 
   if (canRenderImage && logoUrl) {
@@ -64,7 +64,7 @@ export function InstituteAvatar({
           height={config.px}
           unoptimized
           className="size-full object-cover"
-          onError={() => setImageError(true)}
+          onError={() => setFailedUrl(logoUrl)}
         />
       </div>
     )

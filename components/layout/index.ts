@@ -1,0 +1,7 @@
+export { StudentAppShell } from "@/components/layout/student-app-shell"
+export { SidebarNav } from "@/components/layout/sidebar-nav"
+export { BottomNav } from "@/components/layout/bottom-nav"
+export { AppHeader } from "@/components/layout/app-header"
+export { AccountMenu } from "@/components/layout/account-menu"
+export { InstituteSwitcherMenu } from "@/components/layout/institute-switcher-menu"
+export { EntitlementGate } from "@/components/layout/entitlement-gate"

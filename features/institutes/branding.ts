@@ -42,6 +42,21 @@ function getAccessibleForeground(backgroundHex: string): string {
   return luminance > 0.45 ? "#0f172a" : "#ffffff"
 }
 
+function getAccessibleSoftForeground(primaryHex: string): string {
+  const isDark =
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark")
+  const luminance = getRelativeLuminance(primaryHex)
+
+  if (isDark && luminance < 0.2) {
+    return `color-mix(in srgb, ${primaryHex} 45%, #f8fafc)`
+  }
+  if (!isDark && luminance > 0.65) {
+    return `color-mix(in srgb, ${primaryHex} 50%, #0f172a)`
+  }
+  return primaryHex
+}
+
 export function applyInstituteBranding(branding?: InstituteBranding | null): void {
   if (typeof document === "undefined") {
     return
@@ -54,6 +69,7 @@ export function applyInstituteBranding(branding?: InstituteBranding | null): voi
   }
 
   const root = document.documentElement
+  const isDark = root.classList.contains("dark")
   const primary = normalizeHexColor(branding.primary_color)
   const accent = normalizeHexColor(branding.accent_color)
   const secondary = normalizeHexColor(branding.secondary_color)
@@ -67,9 +83,12 @@ export function applyInstituteBranding(branding?: InstituteBranding | null): voi
     root.style.setProperty("--ring", primary)
     root.style.setProperty(
       "--primary-soft",
-      `color-mix(in srgb, ${primary} 12%, transparent)`
+      `color-mix(in srgb, ${primary} ${isDark ? "18%" : "12%"}, transparent)`
     )
-    root.style.setProperty("--primary-soft-foreground", primary)
+    root.style.setProperty(
+      "--primary-soft-foreground",
+      getAccessibleSoftForeground(primary)
+    )
   }
 
   const resolvedAccent = accent ?? secondary

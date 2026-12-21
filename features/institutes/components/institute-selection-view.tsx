@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import {
   AlertCircleIcon,
   ArrowRightIcon,
@@ -25,6 +25,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { getSafeNextPath } from "@/features/auth/errors"
 import {
   useLogoutMutation,
   useStudentAuth,
@@ -48,6 +49,7 @@ import { cn } from "@/lib/utils"
 
 export function InstituteSelectionView() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { authId, account } = useStudentAuth()
   const meQuery = useStudentMeQuery(true)
   const membershipsQuery = useStudentMemberships(true)
@@ -55,6 +57,13 @@ export function InstituteSelectionView() {
   const skipAutoSelectOnce = useInstituteStore(
     (state) => state.skipAutoSelectOnce
   )
+
+  const targetPath = React.useMemo(() => {
+    const safe = getSafeNextPath(searchParams.get("next"), "/home")
+    return safe.startsWith("/select-institute") || safe === "/portal"
+      ? "/home"
+      : safe
+  }, [searchParams])
 
   const [selectingId, setSelectingId] = React.useState<string | null>(null)
   const [contextError, setContextError] = React.useState<{
@@ -97,7 +106,7 @@ export function InstituteSelectionView() {
       const result = await selectInstitute(membership.institute_id)
 
       if (result.ok) {
-        router.replace("/portal")
+        router.replace(targetPath)
         return
       }
 
@@ -116,7 +125,7 @@ export function InstituteSelectionView() {
       })
       setSelectingId(null)
     },
-    [router]
+    [router, targetPath]
   )
 
   // Automatically select when exactly one eligible membership exists
@@ -140,7 +149,7 @@ export function InstituteSelectionView() {
         return
       }
       if (result.ok) {
-        router.replace("/portal")
+        router.replace(targetPath)
         return
       }
       if (result.canceled) {
@@ -165,6 +174,7 @@ export function InstituteSelectionView() {
     membershipsQuery.isLoading,
     router,
     skipAutoSelectOnce,
+    targetPath,
   ])
 
   const handleSignOut = async () => {
