@@ -123,13 +123,18 @@ const EXAM_CHILDREN: readonly SidebarChildItem[] = [
     id: "my-exams",
     label: "My Examinations",
     href: "/exams",
-    isActive: () => false,
+    isActive: (pathname) =>
+      pathname === "/exams" ||
+      (pathname.startsWith("/exams/") &&
+        !pathname.startsWith("/exams/practice")),
   },
   {
     id: "practice-tests",
     label: "Practice Tests",
-    href: "/exams",
-    isActive: () => false,
+    href: "/exams/practice",
+    isActive: (pathname) =>
+      pathname === "/exams/practice" ||
+      pathname.startsWith("/exams/practice/"),
   },
   {
     id: "results",
@@ -498,21 +503,25 @@ export function SidebarNav({
 
                 {expandedGroups.examinations ? (
                   <ul className="mt-0.5 space-y-0.5 pl-9">
-                    {EXAM_CHILDREN.map((child) => (
-                      <li key={child.id}>
-                        <Link
-                          href={child.href}
-                          className={cn(
-                            "flex min-h-9 items-center rounded-lg px-2.5 py-1.5 text-[13px] transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-                            isExamsGroupActive && child.id === "my-exams"
-                              ? "bg-primary-soft font-semibold text-primary-soft-foreground"
-                              : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                          )}
-                        >
-                          <span className="truncate">{child.label}</span>
-                        </Link>
-                      </li>
-                    ))}
+                    {EXAM_CHILDREN.map((child) => {
+                      const active = child.isActive(pathname)
+                      return (
+                        <li key={child.id}>
+                          <Link
+                            href={child.href}
+                            aria-current={active ? "page" : undefined}
+                            className={cn(
+                              "flex min-h-9 items-center rounded-lg px-2.5 py-1.5 text-[13px] transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                              active
+                                ? "bg-primary-soft font-semibold text-primary-soft-foreground"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                            )}
+                          >
+                            <span className="truncate">{child.label}</span>
+                          </Link>
+                        </li>
+                      )
+                    })}
                   </ul>
                 ) : null}
               </div>

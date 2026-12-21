@@ -236,7 +236,7 @@ export function UpcomingActivitiesCard({
                 return (
                   <li key={exam.id}>
                     <Link
-                      href="/exams"
+                      href={`/exams/${encodeURIComponent(exam.id)}`}
                       className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-subtle p-3 transition-colors outline-none hover:border-primary/30 hover:bg-card focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <div className="min-w-0 flex-1 space-y-1">
@@ -319,7 +319,7 @@ export function UpcomingActivitiesCard({
                 return (
                   <li key={result.id}>
                     <Link
-                      href="/exams"
+                      href={`/exams/${encodeURIComponent(result.exam_id)}`}
                       className="flex flex-col gap-2 rounded-xl border border-border bg-surface-subtle p-3 transition-colors outline-none hover:border-primary/30 hover:bg-card focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0 flex-1 space-y-1">
@@ -382,11 +382,19 @@ export function UpcomingActivitiesCard({
                 Practice Only
               </Badge>
             </div>
-            {practiceTotal > practiceItems.length ? (
-              <span className="text-[11px] text-muted-foreground tabular-nums">
-                Showing {practiceItems.length} of {practiceTotal}
-              </span>
-            ) : null}
+            <div className="flex items-center gap-2.5">
+              {practiceTotal > practiceItems.length ? (
+                <span className="text-[11px] text-muted-foreground tabular-nums">
+                  Showing {practiceItems.length} of {practiceTotal}
+                </span>
+              ) : null}
+              <Link
+                href="/exams/practice"
+                className="text-[11px] font-semibold text-primary hover:underline"
+              >
+                View all
+              </Link>
+            </div>
           </div>
 
           {practiceTests.isLoading ? (
@@ -421,7 +429,7 @@ export function UpcomingActivitiesCard({
                 return (
                   <li key={test.id}>
                     <Link
-                      href="/exams"
+                      href="/exams/practice"
                       className="flex flex-col gap-2 rounded-xl border border-border bg-surface-subtle p-3 transition-colors outline-none hover:border-primary/30 hover:bg-card focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0 flex-1 space-y-1">
