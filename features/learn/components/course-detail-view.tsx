@@ -11,6 +11,7 @@ import {
   CalendarClockIcon,
   CalendarDaysIcon,
   CalendarOffIcon,
+  ClipboardListIcon,
   ClockIcon,
   FileCheck2Icon,
   FolderOpenIcon,
@@ -58,6 +59,7 @@ import {
   resolveSafeTimeZone,
 } from "@/features/learn/utils"
 import { CourseAssignmentsSection } from "@/features/assignments/components/course-assignments-section"
+import { CourseExamsSection } from "@/features/exams/components/course-exams-section"
 import { CourseMaterialsSection } from "@/features/materials/components/course-materials-section"
 import { cn } from "@/lib/utils"
 
@@ -270,6 +272,16 @@ export function CourseDetailView({ courseId }: { courseId: string }) {
                 >
                   <FileCheck2Icon className="size-3.5" aria-hidden="true" />
                   <span>Assignments</span>
+                </Link>
+                <Link
+                  href={`/exams?course=${encodeURIComponent(detail.course.id)}`}
+                  className={buttonVariants({
+                    variant: "outline",
+                    size: "sm",
+                  })}
+                >
+                  <ClipboardListIcon className="size-3.5" aria-hidden="true" />
+                  <span>Examinations</span>
                 </Link>
               </div>
             </CardContent>
@@ -525,6 +537,14 @@ export function CourseDetailView({ courseId }: { courseId: string }) {
                   )}
                 </CardContent>
               </Card>
+
+              {/* Examinations for this course (reuses shared SP-11 exams module) */}
+              <CourseExamsSection
+                instituteId={activeInstituteId}
+                courseId={detail.course.id}
+                timeZone={effectiveTimeZone}
+                enabled={canQuery && detailQuery.isSuccess}
+              />
 
               {/* Assignments for this course (reuses shared SP-10 assignments module) */}
               <CourseAssignmentsSection

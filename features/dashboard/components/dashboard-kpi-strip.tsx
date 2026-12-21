@@ -218,7 +218,7 @@ export function DashboardKpiStrip({
               </div>
             ) : (
               <Link
-                href="/exams"
+                href="/exams/practice"
                 className="group block rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <p className="mt-0.5 text-lg font-semibold leading-tight text-foreground tabular-nums group-hover:text-primary">
