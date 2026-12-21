@@ -12,6 +12,7 @@ import {
   CalendarDaysIcon,
   CalendarOffIcon,
   ClockIcon,
+  FolderOpenIcon,
   LayersIcon,
   UserRoundIcon,
 } from "lucide-react"
@@ -55,6 +56,7 @@ import {
   mapLearnError,
   resolveSafeTimeZone,
 } from "@/features/learn/utils"
+import { CourseMaterialsSection } from "@/features/materials/components/course-materials-section"
 import { cn } from "@/lib/utils"
 
 const UUID_PATTERN =
@@ -246,6 +248,16 @@ export function CourseDetailView({ courseId }: { courseId: string }) {
                 >
                   <CalendarCheck2Icon className="size-3.5" aria-hidden="true" />
                   <span>Attendance</span>
+                </Link>
+                <Link
+                  href={`/learn/materials?course=${encodeURIComponent(detail.course.id)}`}
+                  className={buttonVariants({
+                    variant: "outline",
+                    size: "sm",
+                  })}
+                >
+                  <FolderOpenIcon className="size-3.5" aria-hidden="true" />
+                  <span>Materials</span>
                 </Link>
               </div>
             </CardContent>
@@ -501,6 +513,14 @@ export function CourseDetailView({ courseId }: { courseId: string }) {
                   )}
                 </CardContent>
               </Card>
+
+              {/* Academic Materials for this course (reuses shared SP-09 materials module) */}
+              <CourseMaterialsSection
+                instituteId={activeInstituteId}
+                courseId={detail.course.id}
+                timeZone={effectiveTimeZone}
+                enabled={canQuery && detailQuery.isSuccess}
+              />
             </div>
 
             {/* Secondary column: Subjects & Faculty */}
@@ -529,18 +549,26 @@ export function CourseDetailView({ courseId }: { courseId: string }) {
                   ) : (
                     <ul className="grid grid-cols-1 gap-2">
                       {detail.subjects.map((subject) => (
-                        <li
-                          key={subject.id}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5"
-                        >
-                          <span className="truncate text-sm font-medium text-foreground">
-                            {subject.name}
-                          </span>
-                          {subject.code ? (
-                            <span className="shrink-0 rounded-md bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground border border-border">
-                              {subject.code}
+                        <li key={subject.id}>
+                          <Link
+                            href={`/learn/materials?course=${encodeURIComponent(detail.course.id)}&subject=${encodeURIComponent(subject.id)}`}
+                            className="group flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 transition-colors outline-none hover:border-primary/35 hover:bg-primary-soft/40 focus-visible:ring-2 focus-visible:ring-ring/40"
+                          >
+                            <span className="truncate text-sm font-medium text-foreground group-hover:text-primary">
+                              {subject.name}
                             </span>
-                          ) : null}
+                            <span className="flex shrink-0 items-center gap-1.5">
+                              {subject.code ? (
+                                <span className="rounded-md border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                                  {subject.code}
+                                </span>
+                              ) : null}
+                              <ArrowRightIcon
+                                className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                                aria-hidden="true"
+                              />
+                            </span>
+                          </Link>
                         </li>
                       ))}
                     </ul>
