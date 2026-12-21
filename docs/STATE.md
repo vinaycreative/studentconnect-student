@@ -10,11 +10,11 @@
 - **Architecture:** READY (Project-specific architecture defined against `studentconnect-backend` @ `f6a01a4`; missing student API contracts explicitly marked `[PENDING BACKEND CONTRACT]`)
 - **Design System:** READY (`docs/DESIGN.md` derived from `design/system/student-portal-reference.jpg`; exact color tokens incl. `--primary-wash`/`--purple-soft`/`--teal-soft`/`--surface-subtle`, `BrandWave`, tuned `shadcn/ui` primitives, `/` wave preview, and `/design-system` 10-frame gallery built; interactive Chrome click check blocked by missing Chrome `DevToolsActivePort`)
 - **Project Status:** **PROJECT READY** (ready for product features as student-facing backend contracts become available)
-- **Active Branch:** `feature/student-auth-institute-context`
-- **Current Task:** SP-03 — Application Shell & Navigation
-- **Current Phase:** Implemented and static/SSR verified (`typecheck`, `lint`, `build`, and SSR route/redirect/viewport checks pass on `http://localhost:3001`); backend health (`:4000`) and CORS for `http://localhost:3001` now return `200`/`204`, while live authenticated browser verification is blocked by missing Chrome `DevToolsActivePort`.
-- **Human Approval Required:** NO (for SP-03 frontend).
-- **Blocked:** Live authenticated browser E2E verification requires Chrome remote debugging (`DevToolsActivePort` missing) and an authenticated student session. Most non-auth student-facing APIs remain missing/partial per `docs/api/README.md`.
+- **Active Branch:** `feature/student-dashboard`
+- **Current Task:** SP-04 — Student Dashboard
+- **Current Phase:** Implemented and static verified (`typecheck`, `lint`, `build`); partial real API integration (`context`, `practice-tests`, `practice-progress`, client-filtered `notifications`) with missing backend modules honestly surfaced as unavailable/API pending.
+- **Human Approval Required:** NO (for SP-04 frontend).
+- **Blocked:** Live authenticated student E2E verification requires test student credentials (including multi-course and multi-institute accounts) and Chrome remote debugging (`DevToolsActivePort` missing). Dashboard sections for timetable/lectures, attendance, assignments, official exams, fees/installments, and general institute announcements remain blocked on missing student-facing backend APIs per `docs/features/student-dashboard.md`.
 
 ## Foundation
 
@@ -31,6 +31,7 @@ Next.js `16.5.3` / React `19.3.1` / Tailwind CSS v4 (`@tailwindcss/turbopack: 4.
 | Design System (Stage 3) | Completed (Static/SSR Verified) | `chore/project-setup` | `docs/DESIGN.md`, `docs/CHANGELOG.md` | Tokens (`Inter`, `#4F46E5`, `#16A34A`, `#D97706`, `#DC2626` + dark mode), 6 tuned UI primitives, `BrandLogo`, `/`, and `/design-system`; Chrome DevTools unavailable for live click check |
 | Student Auth & Institute Context (SP-02) | Implemented (Static/SSR Verified; Live E2E Blocked) | `feature/student-auth-institute-context` | `docs/features/student-auth-institute-context.md` | Login, activation, forgot/reset password (+ `/student/*` aliases), in-memory access token + single-flight cookie refresh, protected routes, auto/manual institute selection, restricted handling, branding sync, cache isolation; `typecheck`/`lint`/`build`/SSR pass |
 | Application Shell & Navigation (SP-03) | Implemented (Static/SSR Verified; Browser Check Blocked) | `feature/student-auth-institute-context` | `docs/features/application-shell-navigation.md` | Mobile-first responsive shell (bottom nav `< lg`, sidebar `>= lg`), minimal header with reserved notifications slot, Base UI account menu (theme, inline institute switcher, logout), entitlement-gated placeholders (`/home`, `/learn`, `/exams`, `/progress`, `/profile`), `/portal` → `/home` redirect, safe-area viewport, branding contrast fix |
+| Student Dashboard (SP-04) | Implemented (Static Verified; Live Auth E2E Blocked) | `feature/student-dashboard` | `docs/features/student-dashboard.md` | Compact mobile-first `/home` dashboard using cached institute context, `practice-tests`, `practice-progress` (strictly labeled Practice), client-filtered `notifications` (`instituteScoped: true`), honest unavailable states for missing APIs (schedule, attendance, assignments, official exams, fees, announcements), entitlement gating, independent error/retry/loading/empty states |
 
 ## Current Focus
 
