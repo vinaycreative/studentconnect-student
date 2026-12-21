@@ -1,260 +1,112 @@
 # Rankings, Rewards & Achievements
 
-**Status:** `PARTIAL` (read/consent/public endpoints mounted, **but blocked by student auth AND concrete backend defects documented below**)
+**Backend source:** `studentconnect-backend` `dev` at `2e40330`.
 
-**Backend Source:**
-- `src/modules/academic/exam-attempts/exam-rankings.routes.ts`
-- `src/modules/academic/achievements/achievements.routes.ts`
-- `src/modules/academic/academic.helper.ts`
-- `supabase/migrations/20261217200006_be18_exam_rankings_rewards.sql`
-- `supabase/migrations/20261217200010_be19_student_achievements.sql`
-- `supabase/migrations/20261217200011_be19_achievement_consent_evidence_hardening.sql`
+## Institute-scoped rankings and rewards
 
----
+These routes require student bearer auth, institute context, and `academic.enabled`. The authenticated profile, enrollment, exam roster, and ownership are resolved server-side.
 
-## 1. Student Exam Rankings & Leaderboard
+| Method and route | Query | Response and rules |
+| --- | --- | --- |
+| `GET /v1/student/institutes/:instituteId/exams/:examId/rankings` | Optional `scope_type=batch\|branch\|institute`; optional `scope_id` required for batch/branch and omitted for institute; `limit` 1–100 (default 50); `offset` ≥0 (default 0) | [`PublishedRankingResponse`](./rankings-rewards-achievements.md#request-and-response-types). Available only for completed, published, non-practice exams with non-private visibility and finalized runs. Leaderboard is present only for `full_leaderboard` visibility. |
+| `GET /v1/student/institutes/:instituteId/rewards` | `limit` 1–100 (default 50), `offset` ≥0 (default 0) | [`StudentRewardsResponse`](./rankings-rewards-achievements.md#request-and-response-types); own awards only. |
 
-`GET /v1/student/institutes/:instituteId/exams/:examId/rankings`
+Practice attempts do not participate in competitive rankings, rewards or formal achievements. Unpublished or ineligible ranking data is not returned. CRM ranking routes are not Student Portal contracts.
 
-- **Auth:** `requireStudentAuth`
-- **Data Client:** `adminDb()` (bypasses RLS after server-side ownership checks)
-- **Authorization Rules:**
-  - Active student profile matching `(auth_id, institute_id, status='active')`.
-  - Exam must exist in `:instituteId`, have `results_published_at IS NOT NULL`, and `ranking_visibility !== 'private'`.
-  - Student must have at least one roster row in `academic_student_exam_results` for `:examId`.
-  - Only finalized rankings (`academic_exam_rankings.status = 'finalized'`) are returned. Preliminary rankings are never exposed.
-- **Response (`200`):**
-  ```json
-  {
-    "data": {
-      "exam": { "id": "uuid", "name": "string" },
-      "own_rankings": [
-        {
-          "rank": 1,
-          "obtained_marks": 95,
-          "maximum_marks": 100,
-          "percentage": 95,
-          "batch_id": "uuid | null",
-          "branch_id": "uuid | null",
-          "ranking": {
-            "id": "uuid",
-            "scope_type": "batch | branch | institute",
-            "batch_id": "uuid | null",
-            "branch_id": "uuid | null",
-            "participant_count": 42,
-            "version": 1,
-            "finalized_at": "iso-datetime",
-            "status": "finalized"
-          },
-          "rewards": [
-            {
-              "ranking_entry_id": "uuid",
-              "status": "pending | confirmed | distributed",
-              "academic_exam_rewards": {
-                "name": "string",
-                "description": "string | null",
-                "value_amount": 5000,
-                "currency": "INR | null",
-                "scope_type": "batch | branch | institute"
-              }
-            }
-          ]
-        }
-      ],
-      "leaderboard": [
-        {
-          "rank": 1,
-          "obtained_marks": 95,
-          "maximum_marks": 100,
-          "percentage": 95,
-          "students": {
-            "id": "uuid",
-            "first_name": "string",
-            "last_name": "string",
-            "photo_url": "string | null"
-          }
-        }
-      ]
-    }
-  }
-  ```
-  - `leaderboard` is **omitted** when `ranking_visibility === 'own_rank'`.
-  - When `ranking_visibility === 'full_leaderboard'`, `leaderboard` returns up to `100` entries across the student's finalized ranking scope IDs (ordered by `rank, student_id`).
-  - Cancelled reward awards (`status = 'cancelled'`) are excluded.
-- **Errors:** `400 VALIDATION_ERROR`, `401`, `404 STUDENT_PROFILE_NOT_FOUND`, `404 RANKING_NOT_FOUND`, `500 STUDENT_LOOKUP_FAILED`.
-- **Notes / Risks:**
-  - `leaderboard` includes `students.photo_url` even though public/revocable student photo storage is unresolved.
-  - `leaderboard` returns student names across the cohort without checking BE-19 public showcase consent (gated only by `ranking_visibility === 'full_leaderboard'`).
-  - Online competitive exams cannot produce finalized rankings until official result integration exists.
-  - Subject-level ranking breakdowns are not implemented.
+## Identity-wide private achievement history
 
----
+Achievements are identity-wide because one student account can have records at multiple institutes. Reads include records only where the student has authorized eligible institute context. Do not arbitrarily select one profile for a multi-institute identity. History accepts `limit` 1–100 (default 30) and `offset` ≥0 (default 0); it is not institute-filtered by a query parameter.
 
-## 2. Student Achievement History
+| Method and route | Query/body | Response and rules |
+| --- | --- | --- |
+| `GET /v1/student/achievements` | `limit` 1–100 (default 30); `offset` ≥0 | [`AchievementHistoryResponse`](./rankings-rewards-achievements.md#request-and-response-types); private history across eligible memberships, without internal fields. |
+| `GET /v1/student/achievements/:achievementId` | UUID path | `{data:{achievement:Achievement}}` only when owned by the authenticated identity and authorized under the owning institute context. |
+| `POST /v1/student/achievements/:achievementId/consent` | Strict [`AchievementConsentGrantRequest`](./rankings-rewards-achievements.md#request-and-response-types); nonempty allowlisted fields | `201` [`AchievementConsentGrantResponse`](./rankings-rewards-achievements.md#request-and-response-types). Grant requires eligible academic institute access and existing consent/guardian rules. |
+| `DELETE /v1/student/achievements/:achievementId/consent` | Optional body `{ "reason":"..." }` (max 1000 chars) | [`AchievementConsentWithdrawResponse`](./rankings-rewards-achievements.md#request-and-response-types). Ownership-checked withdrawal remains available when institute access is restricted. Guardian-granted consent follows its review restriction. |
 
-`GET /v1/student/achievements`
+Achievements remain private by default. Public visibility requires institute approval and active student consent. Withdrawal removes public visibility without deleting private achievement history or earned rewards. Errors follow backend conventions, including `400 VALIDATION_ERROR`, `401`, `403` context/consent restrictions, `404` inaccessible achievement, `409` consent conflict, and module-specific `500` errors.
 
-- **Auth:** `requireStudentAuth`
-- **Data Client:** `adminDb()` for profile lookup, then `userDb(accessToken)` for achievements query.
-- **Query Parameters (strict Zod schema):**
-  - `limit`: int `1..100` (default `30`)
-  - `offset`: int `>= 0` (default `0`)
-- **Intended Response (`200`):**
-  ```json
-  {
-    "data": {
-      "achievements": [
-        {
-          "id": "uuid",
-          "category": "exam_rank | reward_recognition",
-          "status": "verified | approved | published | unpublished | invalidated",
-          "verified_at": "iso-datetime",
-          "approved_at": "iso-datetime | null",
-          "published_at": "iso-datetime | null",
-          "unpublished_at": "iso-datetime | null",
-          "invalidated_at": "iso-datetime | null",
-          "invalidation_reason": "string | null",
-          "public_display": {},
-          "created_at": "iso-datetime",
-          "academic_exam_ranking_entries": {
-            "rank": 1,
-            "obtained_marks": 95,
-            "maximum_marks": 100,
-            "percentage": 95,
-            "batch_id": "uuid | null",
-            "branch_id": "uuid | null",
-            "academic_exam_rankings": {
-              "scope_type": "batch | branch | institute",
-              "version": 1,
-              "status": "finalized",
-              "finalized_at": "iso-datetime",
-              "academic_exams": { "id": "uuid", "name": "string" }
-            }
-          },
-          "student_achievement_consents": [
-            {
-              "status": "active | withdrawn",
-              "permitted_fields": ["name", "exam", "rank"],
-              "granted_at": "iso-datetime",
-              "withdrawn_at": "iso-datetime | null"
-            }
-          ]
-        }
-      ]
-    },
-    "pagination": { "total": 1, "limit": 30, "offset": 0 }
-  }
-  ```
+## Public institute achievement showcase
 
-### Critical Backend Defects Confirmed
+Unauthenticated public routes use institute slug/code and only approved, consented, published allowlisted fields.
 
-1. **Multi-institute breakage:** Route omits `:instituteId` and executes `.from('students').select('id,institute_id').eq('auth_id', authId).eq('status', 'active').maybeSingle()`. If a student belongs to 2+ institutes, PostgREST throws `PGRST116` and the endpoint fails with `500 ACHIEVEMENT_HISTORY_FAILED`.
-2. **RLS `!inner` join returns empty results:** Query uses `userDb(accessToken)` with `!inner` joins on `academic_exam_ranking_entries`, `academic_exam_rankings`, and `academic_exams`. Only `student_achievements` and `student_achievement_consents` have student `SELECT` RLS policies — the three joined tables only have staff policies (`private.can_access_academic_exam`). Real student JWTs will therefore receive `achievements: []` (`total: 0`).
+| Method and route | Query | Response |
+| --- | --- | --- |
+| `GET /v1/public/institutes/:instituteIdentifier/achievements` | Optional `exam_id` UUID; `limit` 1–50 (default 30); `offset` ≥0 | [`PublicAchievementResponse`](./rankings-rewards-achievements.md#request-and-response-types). |
+| `GET /v1/public/institutes/:instituteIdentifier/achievements/featured` | Same | [`PublicAchievementResponse`](./rankings-rewards-achievements.md#request-and-response-types), featured records only. |
 
----
+Public entries may include consented display name, exam, rank/scope, marks, percentage, achievement date, course, batch, reward description, headline and featured state. Student code, contact information, private/internal IDs, financial information, and photo are excluded. Practice exams, unpublished results, unfinalized rankings, withdrawn consents, and records outside their publication window are excluded. Public responses use no-store cache behavior and are rate-limited. These public routes do not require an institute session.
 
-## 3. Student Achievement Consent (Grant & Withdraw)
+## Request and response types
 
-### Grant Student Consent
+The following shapes describe the mounted backend contract for this API group. Dates are serialized strings; fields may be nullable or lifecycle-dependent as shown.
 
-`POST /v1/student/achievements/:achievementId/consent`
+```ts
+export type UUID = string;
+export type ISODate = string;
+export type ISODateTime = string;
+export type Money = string;
+export type JsonObject = Record<string, unknown>;
+export type ApiResponse<T> = { data: T };
+export type PaginatedApiResponse<T> = { data: T; pagination: { total: number; limit: number; offset: number } };
 
-- **Auth:** `requireStudentAuth`
-- **Data Client:** `userDb(accessToken).rpc('record_student_achievement_consent', ...)`
-- **Body (strict Zod schema):**
-  ```json
-  {
-    "fields": ["name", "exam", "rank", "marks", "percentage", "achievement_date", "course", "batch", "reward", "headline"]
-  }
-  ```
-  - `fields`: non-empty array; only the 10 values above are allowed (`photo` is excluded from student consent).
-- **RPC Rules (`20261217200010_be19_student_achievements.sql`):**
-  - Verifies achievement belongs to a `students` row where `auth_id = auth.uid()`.
-  - Rejects minors or unknown DOB (`date_of_birth IS NULL OR date_of_birth > current_date - 18 years`) with `GUARDIAN_CONSENT_REQUIRED`.
-  - Requires achievement `status IN ('verified', 'approved', 'unpublished')`.
-  - Rejects if an active consent already exists (`ACHIEVEMENT_CONSENT_ALREADY_ACTIVE`).
-- **Response (`201`):**
-  ```json
-  {
-    "data": {
-      "consent": {
-        "consent_id": "uuid",
-        "status": "active",
-        "permitted_fields": ["name", "exam", "rank"],
-        "granted_at": "iso-datetime"
-      }
-    }
-  }
-  ```
+export type PublishedRankingResponse = PaginatedApiResponse<{
+  exam: { id: UUID; name: string };
+  own_rankings: Array<{
+    rank: number; obtained_marks: number; maximum_marks: number; percentage: number;
+    batch_id: UUID | null; branch_id: UUID | null;
+    ranking: { id: UUID; scope_type: "batch" | "branch" | "institute"; batch_id: UUID | null; branch_id: UUID | null; participant_count: number; version: number; finalized_at: ISODateTime; status: string };
+    rewards: Array<{ status: string; awarded_at: ISODateTime; confirmed_at: ISODateTime | null; distributed_at: ISODateTime | null; reward: { name: string; description: string | null; value_amount: number | null; currency: string | null; scope_type: string } }>;
+  }>;
+  leaderboard?: Array<{
+    rank: number; obtained_marks: number; maximum_marks: number; percentage: number;
+    student_name: string;
+    ranking: { scope_type: string; scope_id: UUID | null; participant_count: number; version: number; finalized_at: ISODateTime };
+  }>;
+}>;
 
-### Withdraw Student Consent
+export type StudentRewardsResponse = PaginatedApiResponse<{ rewards: Array<{
+  id: UUID; title: string; description: string | null;
+  details: { value_amount: number | null; currency: string | null; scope_type: string };
+  examination: { id: UUID; title: string; exam_type: string };
+  achieved_rank: number; ranking_scope: string; status: string;
+  awarded_at: ISODateTime; confirmed_at: ISODateTime | null; distributed_at: ISODateTime | null;
+}> }>;
 
-`DELETE /v1/student/achievements/:achievementId/consent`
+export type Achievement = {
+  id: UUID; category: "exam_rank" | "reward_recognition";
+  examination: { id: UUID; title: string; exam_type: string };
+  achieved_rank: number; score: { obtained_marks: number; maximum_marks: number; percentage: number };
+  ranking_scope: string; awarded_at: ISODateTime; achievement_status: string;
+  publication_status: string;
+  publication: { published_at: ISODateTime | null; unpublished_at: ISODateTime | null; is_featured: boolean; display_order: number };
+  consent: { status: string; permitted_fields: string[]; granted_at: ISODateTime | null; withdrawn_at: ISODateTime | null };
+  reward: { title: string; description: string | null; value_amount: number | null; currency: string | null; status: string; awarded_at: ISODateTime; confirmed_at: ISODateTime | null; distributed_at: ISODateTime | null } | null;
+  public_display: JsonObject | null; created_at: ISODateTime;
+};
 
-- **Auth:** `requireStudentAuth`
-- **Data Client:** `userDb(accessToken).rpc('withdraw_student_achievement_consent', ...)`
-- **Body (strict Zod schema, optional):** `{ "reason": "string (max 1000)" }`
-- **RPC Rules (`20261217200011_be19_achievement_consent_evidence_hardening.sql`):**
-  - Only student-granted active consents can be withdrawn here; guardian-granted consents raise `GUARDIAN_WITHDRAWAL_REQUIRES_INSTITUTE_REVIEW`.
-  - Automatically unpublishes the achievement (`status = 'unpublished'`, clears `public_display`, sets `is_featured = false`) and records an immutable audit event.
-- **Response (`200`):**
-  ```json
-  {
-    "data": {
-      "consent": {
-        "achievement_id": "uuid",
-        "consent_status": "withdrawn",
-        "public_access_revoked": true
-      }
-    }
-  }
-  ```
+export type AchievementHistoryResponse = PaginatedApiResponse<{ achievements: Achievement[] }>;
 
-### Backend Error-Mapping Defect
+export type AchievementConsentGrantRequest = {
+  fields: Array<"name" | "exam" | "rank" | "marks" | "percentage" | "achievement_date" | "course" | "batch" | "reward" | "headline">;
+};
 
-Both consent routes pass RPC errors to `mapAcademicPgError`, which does **not** map `STUDENT_ACCESS_DENIED`, `GUARDIAN_CONSENT_REQUIRED`, `ACHIEVEMENT_NOT_FOUND`, `ACHIEVEMENT_NOT_CONSENTABLE`, `ACHIEVEMENT_CONSENT_FIELDS_INVALID`, `ACHIEVEMENT_CONSENT_ALREADY_ACTIVE`, `ACTIVE_CONSENT_NOT_FOUND`, or `GUARDIAN_WITHDRAWAL_REQUIRES_INSTITUTE_REVIEW`. All of these currently fall through to **`500 INTERNAL_ERROR`**.
+export type AchievementConsentGrantResponse = ApiResponse<{ consent: {
+  consent_id: UUID; status: string; permitted_fields: string[]; granted_at: ISODateTime;
+} }>;
 
----
+export type AchievementConsentWithdrawResponse = ApiResponse<{ consent: {
+  achievement_id: UUID; consent_status: "withdrawn"; public_access_revoked: true;
+} }>;
 
-## 4. Public Topper Showcase (Unauthenticated)
+export type PublicAchievement = {
+  student_name?: string; exam_name?: string; rank?: number; scope?: string;
+  obtained_marks?: number; maximum_marks?: number; percentage?: number;
+  achievement_date?: ISODate; course_name?: string; batch_name?: string;
+  reward_description?: string; headline?: string; is_featured?: boolean;
+};
 
-- `GET /v1/public/institutes/:instituteIdentifier/achievements`
-- `GET /v1/public/institutes/:instituteIdentifier/achievements/featured`
-- **Auth:** None (public RPC `get_public_student_achievements` granted to `anon, service_role`).
-- **Rate Limit:** `60` requests / `60s` per IP + lowercased `:instituteIdentifier` (`429 RATE_LIMIT_EXCEEDED`).
-- **Response Headers:** `Cache-Control: no-store`.
-- **Params:** `:instituteIdentifier` — trimmed string `1..180` matching active institute `slug` or `code` (case-insensitive).
-- **Query (strict Zod schema):**
-  - `exam_id`: optional UUID
-  - `limit`: int `1..50` (default `30`)
-  - `offset`: int `>= 0` (default `0`)
-- **Response (`200`):** Note pagination fields are inside `data` (not top-level `pagination`):
-  ```json
-  {
-    "data": {
-      "achievements": [
-        {
-          "student_name": "string",
-          "exam_name": "string",
-          "rank": 1,
-          "scope": "batch | branch | institute",
-          "obtained_marks": 95,
-          "maximum_marks": 100,
-          "percentage": 95,
-          "achievement_date": "YYYY-MM-DD",
-          "course_name": "string",
-          "batch_name": "string",
-          "reward_description": "string",
-          "headline": "string",
-          "is_featured": true
-        }
-      ],
-      "total": 1,
-      "limit": 30,
-      "offset": 0
-    }
-  }
-  ```
-  - Only consented allowlisted fields are present in each snapshot. `photo` is never published.
-  - Excludes practice exams, cancelled exams, unpublished results, non-finalized rankings, withdrawn consents, and records outside `[publish_starts_at, publish_ends_at)`.
-- **Defect:** `INSTITUTE_NOT_FOUND` and `PUBLIC_PAGINATION_INVALID` are not mapped in `mapAcademicPgError` → currently return `500 INTERNAL_ERROR`.
+export type PublicAchievementResponse = ApiResponse<{
+  achievements: PublicAchievement[]; total: number; limit: number; offset: number;
+}>;
+```

@@ -1,85 +1,61 @@
-# Student Portal API Contracts & Readiness Matrix
+# Student Portal API Contracts & Readiness
 
-**Source of Truth:** Local `studentconnect-backend` checkout on `feat/sp-be-03-student-auth-security-verification` (SP-BE-03 working-tree changes included)
-**Audited Against:** Backend routers, validators, middleware, and migrations in the local workspace. This documentation pass does not claim the working-tree-only SP-BE-03 changes are on `origin/dev`.
-**Audit Date:** 2026-12-20  
-**Scope:** Documentation only — no backend or Student Portal application code was changed.
+**Backend source of truth:** `studentconnect-backend` branch `dev`, merge `2e40330` (SP-BE-01–SP-BE-21 and SP-BE-15 practice lifecycle completion). Contracts are based on mounted Student routes, Zod schemas, middleware, services and integration coverage. Documentation does not make CRM routes into Student Portal APIs.
 
-> **Important:** Student-facing endpoints documented here are verified directly against Express routers, Zod schemas, SQL migrations, RLS policies, and middleware in `studentconnect-backend`. CRM administrative endpoints (`/v1/institutes/:instituteId/*`) are **not** usable by students and are listed only as gap references.
+## Shared conventions
 
----
+- Private calls use `Authorization: Bearer <student_access_jwt>`. Platform and institute tokens are separate and are not accepted by Student routes.
+- Institute-scoped APIs use `/v1/student/institutes/:instituteId/...`; backend resolves the student profile from authenticated identity plus selected institute. Never pass `student_id` as authority.
+- Identity-wide APIs include auth/session endpoints, achievement history/consent, and notifications. Public achievement showcase routes require no student token.
+- Success uses `{data:...}`. Paginated results generally add `{pagination:{total,limit,offset}}`; public achievement pagination is inside `data`.
+- Validation errors use `400 VALIDATION_ERROR`; authentication/context/entitlement and record visibility use `401`/`403`/`404` per route. Errors use `{error:{code,message}}`.
+- Institute APIs enforce Student Portal access, institute/membership/subscription eligibility; academic and finance routes additionally enforce `academic.enabled` and `fees.enabled`. Dashboard optional modules are independently omitted/disabled when entitlement is absent.
 
-## Global API Conventions
+## Contract documents
 
-Derived from `src/app.ts`, `src/middleware/error.middleware.ts`, `src/middleware/student-auth.middleware.ts`, and `src/utils/http.ts`:
+Request and response types are written in the matching module contract file beside its routes and rules. There is no cross-module type catalog.
 
-- **Base URL:** Configured via `NEXT_PUBLIC_API_BASE_URL` in `lib/env.ts` (backend default port: `4000`).
-- **Health Check:** `GET /health` → `{ "data": { "status": "ok" } }` (public).
-- **Content-Type:** `application/json`; JSON body size limit `128kb` (`32kb` on public enquiries).
-- **Request Tracing:** `X-Request-ID` header accepted (matches `/^[a-zA-Z0-9_-]{1,80}$/`) or generated via `randomUUID()` and echoed on responses.
-- **CORS:** Global `cors({ origin: origins, credentials: true })` when `CORS_ORIGINS` is non-empty. `CORS_ORIGINS` **must** include Student Portal dev and production origins.
-  - Note: `/v1/public/institutes` enquiry route explicitly overrides `credentials: false`; `/v1/public/institutes/:instituteIdentifier/achievements*` inherits global `credentials: true`.
-- **Security Headers:** `helmet()` enabled; `X-Powered-By` disabled.
-- **Success Envelope:** `{ "data": <payload> }` (matches `ApiResponse<T>` in `types/api.ts`).
-- **Paginated Envelope:** `{ "data": <payload>, "pagination": { "total": number, "limit": number, "offset": number } }` (matches `PaginatedResponse<T>` in `types/api.ts`).
-  - Exception: public achievement endpoints return `total`, `limit`, and `offset` **inside** `data` rather than in a top-level `pagination` object.
-- **Error Envelope:**
-  ```json
-  {
-    "error": {
-      "code": "ERROR_CODE",
-      "message": "Human-readable error message"
-    }
-  }
-  ```
-  - `ZodError` → `400` `{ "error": { "code": "VALIDATION_ERROR", "message": "Invalid request data" } }`
-  - Unmatched route → `404` `{ "error": { "code": "NOT_FOUND", "message": "Route not found" } }`
-  - Rate limit exceeded → `429` `{ "error": { "code": "RATE_LIMIT_EXCEEDED", "message": "Too many requests, please try again later" } }` + `Retry-After` header
-  - Unhandled / unmapped errors (including unmapped Postgres/RPC errors) → `500` `{ "error": { "code": "INTERNAL_ERROR", "message": "Internal server error" } }`
-- **Student Authentication Header:** `Authorization: Bearer <student_access_jwt>` (see [student-auth-and-context.md](./student-auth-and-context.md)).
-- **`lib/http.ts` Alignment:** The Student Portal Axios client automatically attaches `Authorization: Bearer <token>` and sets `withCredentials: true`. Student context APIs use `/v1/student/institutes/:instituteId/context`; `X-Institute-Id` is not required or used to authorize these routes. Cookie refresh additionally requires an `Origin` matching backend `CORS_ORIGINS`.
+| Coverage | Document |
+| --- | --- |
+| Student authentication, sessions, recovery, institute discovery/context | [student-auth-and-context.md](./student-auth-and-context.md) |
+| Profile, digital ID card, dashboard, courses, batches, timetable, attendance, fees, materials, assignments, private files, performance | [student-institute-apis.md](./student-institute-apis.md) |
+| Competitive/offline examination discovery, attempts, results and answer review | [student-examinations.md](./student-examinations.md) |
+| Practice discovery, progress, history, start/resume/save/submit/retry/review | [student-practice-tests.md](./student-practice-tests.md) |
+| Institute-scoped rankings/rewards; identity-wide achievements/consent; public showcase | [rankings-rewards-achievements.md](./rankings-rewards-achievements.md) |
+| Identity-wide notification filters, unread counts and read operations | [student-notifications.md](./student-notifications.md) |
 
----
+## Frontend module API readiness matrix
 
-## Student-Facing API Readiness Matrix
+This matrix maps Student Portal feature areas SP-02 through SP-18 to actual backend support. `Ready` means a student-facing contract is mounted; frontend wiring and live-user verification are separate.
 
-Classifications reflect actual student-accessible backend availability in the local SP-BE-03 verification checkout.
+| Student feature | Backend readiness | Contract coverage | Frontend integration correction / limitation |
+| --- | --- | --- | --- |
+| SP-02 Auth & institute context | Ready | Auth, sessions, recovery, institute list/context | Keep refresh cookie + bearer behavior; switch by context request. No client student ID. |
+| SP-03 App shell/navigation | API-independent | Context and entitlement data | No dedicated shell endpoint. |
+| SP-04 Dashboard | Ready | `GET .../dashboard` bounded aggregate | Replace client fan-out/placeholder states with aggregate where appropriate; retain module entitlement states. Announcements unsupported. |
+| SP-05 Profile & digital ID | Ready | `GET .../profile`, `GET .../id-card` | Replace placeholder profile/ID data; handle `card:null`; render backend `barcode_format`/`barcode_value` (Code128 default). Profile is read-only. |
+| SP-06 Courses, batches, schedules | Ready | Course/batch/timetable/lecture/holiday reads | Use actual lecture records for events; do not treat recurring timetable as generated lectures. |
+| SP-07 Attendance | Ready | Summary, daily, lecture history | Keep daily visits and lecture attendance distinct; use backend null percentage for zero denominator. |
+| SP-08 Fees | Ready | Summary, agreements, installments, payments, receipts, adjustments, refunds | Read-only. No student payment collection or receipt file-download route. |
+| SP-09 Private files | Ready | Authorized file download URL | Request URL through backend with file type and parent record ID; signed URL expires in 60 seconds. |
+| SP-10 Materials | Ready | Published material list/detail and attachment summaries | Use private-file endpoint for attachments; external resource links remain separate. |
+| SP-11 Assignments | Ready | Discover/detail, own submissions, upload, submit/resubmit, feedback | No draft-save route; only returned work is resubmittable; upload raw octet stream with required headers. |
+| SP-12 Exam discovery | Ready | Exam list/detail and availability | Practice tests use separate practice endpoints; do not infer exam availability client-side. |
+| SP-13 Competitive attempts | Ready | Start/resume, attempt, answer save, submit, permitted review | Preserve `expected_version`; handle lifecycle conflicts and hidden answer fields. |
+| SP-14 Practice tests | Ready | Full lifecycle plus progress/history/review | Prior missing-write blocker resolved. Keep scores separate from official results. |
+| SP-15 Results & answer review | Ready | Official result list/detail and competitive review | Respect publication/closure visibility; practice review remains on practice APIs. |
+| SP-16 Rankings, rewards, achievements | Ready | Published rankings/rewards; identity-wide achievement/consent | Achievements can span institutes; public showcase is a separate unauthenticated API. |
+| SP-17 Academic performance | Ready | Overall/course/subject performance | Use backend aggregates; no duplicate frontend score calculations. |
+| SP-18 Notifications | Ready | List, unread count, individual/bulk/read-all | Send selected `institute_id` for institute-specific UX. Filtering occurs before pagination/count. |
 
-> **Cross-cutting caveat:** Student authentication, session management, institute discovery, and institute context are implemented and verified. Other Student Portal academic, financial, notification and assessment APIs remain at the readiness levels below; a working login does not imply those APIs are available.
+## Unsupported contracts and boundaries
 
-| # | Module | Status | Mounted Student Routes | Doc | Primary Gap / Blocker |
-|---|---|---|---|---|---|
-| 1 | Student auth, session management & institute context | `READY` | 12 auth/context routes | [student-auth-and-context.md](./student-auth-and-context.md) | Shared identities without verified email have no institute-assisted recovery; see contract |
-| 2 | Student profile & digital ID card | `MISSING` | 0 | [missing-student-modules.md](./missing-student-modules.md#2-student-profile--digital-id-card) | CRM-only (`/students*`, `/student-id-cards*`); no student routes or RLS |
-| 3 | Course enrollments & batch information | `MISSING` | 0 | [missing-student-modules.md](./missing-student-modules.md#3-course-enrollments--batch-information) | CRM-only (`/admissions`, `/enrollments`, `/batches`, `/courses`, `/subjects`); no student routes or RLS |
-| 4 | Timetables, lectures & academic holidays | `MISSING` | 0 | [missing-student-modules.md](./missing-student-modules.md#4-timetables-lectures--academic-holidays) | CRM-only (`/timetables`, `/lectures`, `/holidays`); no student routes or RLS |
-| 5 | Daily & lecture attendance | `MISSING` | 0 | [missing-student-modules.md](./missing-student-modules.md#5-daily--lecture-attendance) | CRM-only (`/attendance/*`, `/attendance-sessions*`, `/students/:studentId/attendance-history`); no student routes or RLS |
-| 6 | Fees, installments & receipts | `MISSING` | 0 | [missing-student-modules.md](./missing-student-modules.md#6-fees-installments--receipts) | CRM-only (`/fee-agreements*`, `/payments*`, `/receipts*`, `/fee-adjustments`); no student routes or RLS |
-| 7 | Academic materials & private file access | `MISSING` | 0 | [missing-student-modules.md](./missing-student-modules.md#7-academic-materials--private-file-access) | CRM-only metadata; `shared_files` has no binary storage/signed URL provider |
-| 8 | Assignments, submissions & evaluation feedback | `MISSING` | 0 | [missing-student-modules.md](./missing-student-modules.md#8-assignments-submissions--evaluation-feedback) | CRM-only; no student view/submit/feedback routes; no binary file transfer |
-| 9 | Offline examinations & published results | `MISSING` | 0 | [missing-student-modules.md](./missing-student-modules.md#9-offline-examinations--published-results) | CRM-only (`/academic-exams*`, `/students/:studentId/exam-results*`); no student schedule/result routes |
-| 10 | Online competitive exams & attempt management | `MISSING` | 0 | [student-practice-tests.md](./student-practice-tests.md#online-competitive-examinations--attempt-management-missing) | Schema + CRM config only; no start/resume/save/submit APIs, expiry worker, or official result integration; BE-15 unapproved |
-| 11 | Practice tests & answer review | `PARTIAL` | 4 read-only | [student-practice-tests.md](./student-practice-tests.md#practice-tests--answer-review-partial) | Read APIs exist; attempt start/save/submit write APIs remain unavailable; minor discovery/response quirks |
-| 12 | Rankings, rewards & achievements | `PARTIAL` | 1 ranking + 3 achievement + 2 public | [rankings-rewards-achievements.md](./rankings-rewards-achievements.md) | Multi-institute bug + RLS `!inner` join bug on `GET /v1/student/achievements`; unmapped BE-19 error codes; missing online results & photo storage |
-| 13 | Academic performance & progress | `PARTIAL` | 1 (practice progress only) | [missing-student-modules.md](./missing-student-modules.md#13-academic-performance--progress) | Practice progress exists; formal `/academic-reports/*` is CRM-only with no student route |
-| 14 | Student notifications | `PARTIAL` | 5 | [student-notifications.md](./student-notifications.md) | RLS-backed APIs exist; `:instituteId` scoping/filter, `expires_at` filter, reminders & non-exam triggers remain unavailable |
+- Institute announcements are not available. Dashboard returns `available:false` with an empty list rather than fabricated items.
+- Student profile editing, ID issuance/replacement, attendance marking, fee payment, receipt issuance/cancellation, assignment administration/evaluation, exam authoring, result publication and reward administration are not Student Portal APIs.
+- No student receipt download endpoint exists. Do not expose CRM receipt URLs or construct public storage URLs.
+- Assignment submission creation currently returns the RPC's persisted submission row, which includes fields absent from the student-facing submission detail projection (including `institute_id` and `evaluated_by`). The frontend should consume only documented student fields; backend should return an allowlisted projection for a consistent contract before treating this response as stable.
+- CRM endpoints mounted under `/v1/institutes/...` and `/v1/students/...` are not valid Student Portal contracts.
 
----
+## Readiness verdict
 
-## Current Student Portal API Blockers
-
-1. **Deployment CORS configuration:** Add the Student Portal development and production origins to backend `CORS_ORIGINS`. Cookie refresh requires an exact allowed `Origin`; this is configuration, not an API code change.
-2. **Shared identity recovery:** Institute-assisted recovery is blocked for identities linked to multiple institutes. A shared identity with no verified email currently has no recovery channel.
-3. **Other portal modules:**
-   - `GET /v1/student/achievements` omits `:instituteId` and uses `.maybeSingle()` on `students` (breaks multi-institute identities with `500 ACHIEVEMENT_HISTORY_FAILED`).
-   - `GET /v1/student/achievements` uses `userDb(token)` with `!inner` joins on `academic_exam_ranking_entries`, `academic_exam_rankings`, and `academic_exams` — **none** of which have student RLS `SELECT` policies (returns `[]` for real student JWTs).
-   - `POST`/`DELETE /v1/student/achievements/:achievementId/consent` and `GET /v1/public/institutes/:identifier/achievements*` pass Postgres error codes to `mapAcademicPgError`, which does not map BE-19 codes — returning `500 INTERNAL_ERROR` instead of `400`/`403`/`404`/`409`.
-   - `BE-15` product decisions (competitive duration/attempts, defaults, negative totals, expiry worker, reattempts, tie rewards, practice question reuse, media retention, load targets) remain unapproved.
-   - Shared object storage provider/policy is unapproved (blocks materials, assignments, and public student photos).
-
----
-
-## Notes on Backend Documentation Drift
-
-- `studentconnect-backend/docs/features/be-20-final-examination-integration-verification.md` states `origin/dev` is `baa633d` without BE-16–BE-19. In reality, PR #5 merged BE-16–BE-20 into `dev` at `f6a01a4`.
-- `studentconnect-backend/docs/api/academic-achievements.md` claims requesting `photo` returns `409 PUBLIC_PHOTO_STORAGE_UNAVAILABLE`. In code, SQL raises `55000` `PUBLIC_PHOTO_STORAGE_UNAVAILABLE`, which is unmapped in `mapAcademicPgError` and currently returns `500 INTERNAL_ERROR`.
+The SP-BE-21 practice attempt blocker is resolved on backend `dev`: practice start/resume, question delivery, answer save, submit/scoring, retries and progress are registered and covered by backend integration tests. The synchronized contracts are sufficient to resume Student Portal frontend development for SP-02–SP-18, including SP-04 dashboard and SP-05 profile/ID card. Frontend work can proceed using the documented allowlisted submission fields, while backend should normalize the assignment create response before that raw RPC shape is treated as a stable contract. Remaining frontend work includes integration and live authenticated verification with suitable student accounts. Deployment still needs the Student Portal origin in backend `CORS_ORIGINS` for cookie refresh.

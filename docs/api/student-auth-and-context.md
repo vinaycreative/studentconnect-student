@@ -1,6 +1,6 @@
 # Student Authentication, Sessions & Institute Context
 
-**Status:** Implemented in backend SP-BE-01/SP-BE-02/SP-BE-03. This is the contract for the mounted routes under `/v1/auth/student` and `/v1/student`.
+**Backend source:** `studentconnect-backend` `dev` at `2e40330` (SP-BE-01–SP-BE-21 integrated). This is the contract for mounted routes under `/v1/auth/student` and `/v1/student`.
 
 ## Common request and response rules
 
@@ -278,3 +278,96 @@ Login, refresh, activation, forgot-password, and reset-password use an in-proces
 - Phone login, student switch endpoint, student profile edit APIs, or an all-session revoke route.
 - Institute-assisted recovery for shared identities; especially no current recovery option for a shared identity without verified email.
 - Student Portal write APIs for academics, fees, or other product areas beyond the implemented authentication, membership/context, and existing explicitly documented read APIs.
+
+## Request and response types
+
+The following shapes describe the mounted backend contract for this API group. Dates are serialized strings; fields may be nullable or lifecycle-dependent as shown.
+
+```ts
+export type ApiError = {
+  error: { code: string; message: string };
+};
+
+export type ApiResponse<T> = { data: T };
+
+export type PaginatedApiResponse<T> = {
+  data: T;
+  pagination: { total: number; limit: number; offset: number };
+};
+
+export type UUID = string;
+
+export type ISODate = string; // YYYY-MM-DD
+
+export type ISODateTime = string; // RFC 3339 / ISO timestamp
+
+export type Money = string; // decimal, e.g. "1200.00"
+
+export type JsonObject = Record<string, unknown>;
+
+export type StudentLoginRequest = { identifier: string; password: string };
+
+export type StudentActivateRequest = { token: string; password: string };
+
+export type StudentRefreshRequest = { refresh_token?: string };
+
+export type StudentChangePasswordRequest = { current_password: string; new_password: string };
+
+export type StudentForgotPasswordRequest = { email: string };
+
+export type StudentResetPasswordRequest = { token: string; password: string };
+
+export type StudentSession = {
+  id: UUID; ip_address: string | null; user_agent: string | null;
+  created_at: ISODateTime; last_used_at: ISODateTime | null;
+  expires_at: ISODateTime; revoked_at: ISODateTime | null;
+};
+
+export type StudentTokenResponse = ApiResponse<{
+  access_token: string; token_type: "Bearer"; expires_in: number; refresh_token: string;
+  session: { id: UUID; expires_at: ISODateTime };
+}>;
+
+export type StudentLoginResponse = ApiResponse<StudentTokenResponse["data"] & {
+  account: { id: UUID; login_code: string; email: string | null };
+}>;
+
+export type StudentMeResponse = ApiResponse<{
+  auth_id: UUID;
+  memberships: Array<{ id: UUID; institute_id: UUID; student_code: string;
+    first_name: string; last_name: string; status: string }>;
+}>;
+
+export type StudentSessionsResponse = ApiResponse<{ sessions: StudentSession[] }>;
+
+export type StudentInstituteDiscoveryResponse = ApiResponse<{ institutes: Array<{
+  institute_id: UUID; institute_name: string; logo_url: string | null;
+  student_id: UUID; student_code: string; membership_status: string;
+  portal_access_eligible: boolean;
+}> }>;
+
+export type StudentInstituteContextResponse = ApiResponse<{
+  institute: { id: UUID; name: string; timezone: string; branding: Branding };
+  student: { id: UUID; student_code: string; first_name: string; last_name: string; photo_url: string | null };
+  enrollments: Array<{
+    enrollment_id: UUID; enrollment_code: string; status: string;
+    course: Pick<Course, "id" | "code" | "name"> | null;
+    branch: Branch | null;
+    batches: Array<{ assignment_id: UUID; roll_number: string | null; batch: Batch | null }>;
+  }>;
+  entitlements: Array<{ feature_key: string; is_enabled: boolean; limit_value: number | null; unlimited: boolean }>;
+}>;
+
+export type AuthActionResponse =
+  | ApiResponse<{ activated: true }>
+  | ApiResponse<{ logged_out: true }>
+  | ApiResponse<{ revoked: true }>
+  | ApiResponse<{ changed: true }>
+  | ApiResponse<{ sent: true }>
+  | ApiResponse<{ reset: true }>;
+```
+
+## Context, profile and ID card
+
+```ts
+```

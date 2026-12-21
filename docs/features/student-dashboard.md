@@ -1,7 +1,7 @@
 # SP-04 — Student Dashboard
 
-**Status:** Implemented (Frontend SP-04; partial real API integration, missing backend modules honestly surfaced)  
-**Builds on:** SP-02 (`docs/features/student-auth-institute-context.md`), SP-03 (`docs/features/application-shell-navigation.md`)  
+**Status:** Implemented (Frontend SP-04; backend dashboard aggregate is available but not yet integrated)
+**Builds on:** SP-02 (`docs/features/student-auth-institute-context.md`), SP-03 (`docs/features/application-shell-navigation.md`)
 **API Contract Source:** [`docs/api/README.md`](../api/README.md)
 
 ## Overview
@@ -13,25 +13,21 @@ Implements the mobile-first Student Portal dashboard at `/home` using the existi
 | Dashboard Section | Data Source | Status | Entitlement / Scoping Notes |
 | --- | --- | --- | --- |
 | Welcome, greeting, courses & batches | `GET /v1/student/institutes/:instituteId/context` (cached by shell) | `READY` | Zero extra API call. Supports 0, 1, or multiple active/on-hold enrollments and active batch assignments. Greeting and date use `institute.timezone`. |
-| Today's Schedule | None (CRM-only `/timetables`, `/lectures`, `/holidays`) | `MISSING` | Gated by `academic.enabled`. Renders unavailable state (`Not enabled` vs `API pending`) with institute-local date & timezone. |
-| Attendance Overview | None (CRM-only `/attendance/*`, `/attendance-sessions*`) | `MISSING` | Gated by `academic.enabled`. Renders honest `API pending` / `Not enabled` state with link to `/learn`. |
-| Practice Accuracy KPI & Practice Tests | `GET /v1/student/institutes/:instituteId/practice-progress` & `GET /v1/student/institutes/:instituteId/practice-tests?limit=4&offset=0` | `PARTIAL` | Gated by `academic.enabled`. Strictly labeled `Practice` / `Practice Only` per `DECISIONS.md [003]`. Read-only discovery; attempt write APIs are pending. |
-| Assignments & Official Exams | None (CRM-only) | `MISSING` | Strictly separated from Practice Tests. Renders honest `API pending` / `Not enabled` states. |
-| Fee Overview | None (CRM-only `/fee-agreements*`, `/payments*`, `/receipts*`) | `MISSING` | Gated by `fees.enabled`. Renders unavailable state (`Not enabled` vs `API pending`). Displays linked course names when multiple courses exist. |
-| Recent Updates (Notifications) | `GET /v1/student/notifications?limit=30&offset=0&unread_only=false` | `PARTIAL` | Requests use `instituteScoped: true` + `instituteId` for abort/staleness protection. Client filters strictly to `notification.institute_id === activeInstituteId` and excludes expired rows (`expires_at <= now`). General institute announcements API is missing. Does not call `/unread-count` or `read-all` due to cross-institute scoping defect. |
+| Dashboard aggregate | `GET /v1/student/institutes/:instituteId/dashboard` | **Available; not currently called** | Integrate bounded aggregate and validate module disabled shapes. Announcements remain `{available:false,items:[]}`. |
+| Today's Schedule | Dashboard `academic.schedule.today_lectures`; detail APIs `.../lectures`, `.../timetables`, `.../holidays` | **Available; not currently called** | Gated by academic entitlement; actual lecture records and institute-local dates. |
+| Attendance Overview | Dashboard `academic.attendance.summary`; detail `.../attendance-summary` | **Available; not currently called** | Gated by `academic.enabled`; use authoritative summary and preserve null for no eligible denominator. |
+| Practice Accuracy KPI & Practice Tests | Existing direct integration | `GET .../practice-progress` and `GET .../practice-tests` | Keep strictly labeled Practice per `DECISIONS.md [003]`. Full start/save/submit/retry APIs now exist; dashboard still does not provide an attempt UI. |
+| Assignments & Official Exams | Dashboard pending assignments/upcoming exams; module APIs in API docs | **Available; not currently called** | Keep official exam results distinct from practice. |
+| Fee Overview | Dashboard `finances.summary` and module installment endpoint | **Available; not currently called** | Gate independently on `fees.enabled`; use authoritative finance summary. |
+| Recent Updates (Notifications) | `GET /v1/student/notifications?institute_id=:instituteId...`; `GET .../unread-count?institute_id=:instituteId` | **Existing integration requires correction** | Pass institute filter so backend scopes before page/count. Remove reliance on post-pagination client filtering. Announcements remain unsupported. |
 | Quick Actions | Navigation config (`config/navigation.ts` routes) | `READY` | Links only to existing routes (`/learn`, `/exams`, `/progress`, `/profile`), respecting `academic.enabled`. |
 
-## Backend Blockers Identified
+## Frontend Integration Corrections
 
-1. **Timetables, lectures & holidays (`MISSING`):** No student endpoint exists for today's scheduled lectures, timings, subjects, batches, faculty, or institute holidays.
-2. **Attendance (`MISSING`):** No student endpoint exists for overall or course/subject-specific attendance summaries or lecture/daily attendance history.
-3. **Assignments & submissions (`MISSING`):** No student endpoint exists for pending assignments, due dates, submission status, or feedback.
-4. **Offline & online competitive examinations (`MISSING`):** No student endpoint exists for formal exam schedules, papers, official published results, or online competitive attempt execution.
-5. **Fees, installments & overdue status (`MISSING`):** No student endpoint exists for course-specific fee balances, upcoming installments, due dates, overdue status, payments, or receipts.
-6. **Institute announcements (`MISSING`):** No student announcements endpoint exists. Only system-generated notifications (`practice_test_available`, `online_exam_published`, `exam_scheduled`, `results_published`, `student_achievement_verified`) are available.
-7. **Notifications multi-institute & expiry gaps (`PARTIAL`):** `GET /v1/student/notifications` lacks `:instituteId` / `?institute_id=` filtering and does not exclude rows where `expires_at <= now()`. Client-side filtering only inspects the fetched page (`limit=30`), so older notifications for the active institute can be crowded out if a student has 30+ newer notifications in another institute.
-8. **Practice test attempt write APIs (`PARTIAL`):** Practice tests are read-only discovery today; starting, resuming, saving, or submitting attempts is unimplemented.
-9. **Achievements omitted intentionally (`PARTIAL` defect):** `GET /v1/student/achievements` is not called by the dashboard due to known multi-institute `.maybeSingle()` `500` breakage and RLS `!inner` join defect returning `[]`.
+1. Integrate the bounded `/dashboard` aggregate for schedule, attendance, assignments, exams, results, finance and notifications; preserve independent disabled-module handling.
+2. Change notification list and unread-count calls to send the selected `institute_id`; backend filtering and expiry exclusion occur before pagination/count.
+3. Remove obsolete “API pending” states for supported modules. Keep announcements unavailable.
+4. Keep practice data labeled separately from official results. SP-BE-15 practice writes are available, but no dashboard attempt UI is required by the aggregate contract.
 
 ## Institute Switching & Isolation
 

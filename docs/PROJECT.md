@@ -43,27 +43,27 @@ A student can securely sign in, view their active institute context (with instit
 
 ## Backend API Availability Audit (Verified `studentconnect-backend` @ `f6a01a4`, branch `dev`)
 
-> **Important:** Backend and CRM have completed Foundation, Student Lifecycle, Fee Management, and Academic Operations milestones for **CRM staff** (`institute_auth`). Most **student-facing** (`/v1/student/*` and `/v1/auth/student/*`) APIs are **not yet implemented**. Do not build against CRM staff endpoints or invent student contracts.
+> **Important:** CRM staff endpoints use separate institute authentication and are not Student Portal contracts. Student-facing API availability is verified on backend `dev` at `2e40330` and indexed in [`docs/api/README.md`](./api/README.md); frontend integration status is tracked separately.
 
 | Core Feature | Backend Status | Verified Endpoints / Gap |
 | --- | --- | --- |
-| Student auth & institute context | **Missing** | `student_auth`, `student_auth_sessions` tables & `requireStudentAuth` middleware exist, but **no `/v1/auth/student/*` router** (credential issuance, login, refresh, logout, password reset, activation, multi-institute discovery/switch) and **no institute branding endpoint**. |
-| Personalized student dashboard | **Missing** | No student dashboard aggregation endpoint. |
-| Student profile & digital ID card | **Missing** | CRM-only (`/v1/institutes/:instituteId/students*`, ID cards). No student self-service read API. |
-| Courses, batches & lecture schedules | **Missing** | CRM-only. No student-facing read APIs. |
-| Academic calendar & holidays | **Missing** | CRM-only (`/v1/institutes/:instituteId/holidays`). No student-facing API. |
-| Daily & lecture attendance history | **Missing** | CRM-only. No student-facing API. |
-| Fees, installments & receipts | **Missing** | CRM-only (`/v1/institutes/:instituteId/fee-agreements*`, collections/receipts). No student-facing API. |
-| Academic materials & resources | **Missing** | CRM-only. Binary file transfer is also blocked backend-side on shared file storage provider/policy. |
-| Assignments, submissions & feedback | **Missing** | CRM-only. Binary file transfer is also blocked backend-side on shared file storage provider/policy. |
-| Offline exam schedules & results | **Missing** | CRM-only. No student-facing schedule or official result API. |
-| Online competitive MCQ exams | **Missing / Blocked** | Schema & CRM config/publishing exist, but **no student start/resume/save/submit APIs, attempt RPCs, official-result integration, or expiry scheduler** (`BE-20` status: `BLOCKED / NOT READY`). |
-| Practice tests (discovery & review) | **Partial (Read Only)** | Available: `GET /v1/student/institutes/:instituteId/practice-tests`, `/practice-progress`, `/practice-tests/:examId/attempts`, `/practice-tests/:examId/attempts/:attemptId/review`. **Missing:** attempt start, save answer, submit, retry APIs. (`after_publication` visibility also has no practice publication flow.) |
-| Exam results & answer review | **Partial (Practice Only)** | Practice review endpoint enforces `result_visibility` & `answer_visibility`. No formal offline/online competitive result review API for students. |
-| Rankings, leaderboards & rewards | **Partial (Offline Finalized Only)** | Available: `GET /v1/student/institutes/:instituteId/exams/:examId/rankings` (`own_rank` and `full_leaderboard` capped at 100). Online competitive results cannot feed rankings yet. |
-| Achievements & showcase consent | **Partial (Single-Profile Bug)** | Available: `GET /v1/student/achievements`, `POST /v1/student/achievements/:achievementId/consent`, `DELETE /v1/student/achievements/:achievementId/consent`, plus public showcase `GET /v1/public/institutes/:instituteIdentifier/achievements` & `/featured`. **Known defect:** `GET /v1/student/achievements` lacks `:instituteId` and uses `.maybeSingle()`, which breaks when a student links to multiple institutes. Photos disabled (`409 PUBLIC_PHOTO_STORAGE_UNAVAILABLE`). |
-| Formal academic performance | **Missing** | CRM-only reporting (`BE-13`). Practice progress exists separately. |
-| Student notifications | **Partial (Read/Mark-Read)** | Available: `GET /v1/student/notifications`, `/unread-count`, `PATCH /:notificationId/read`, `POST /read`, `POST /read-all`. Triggers exist for `practice_test_available`, `online_exam_published`, `exam_scheduled`, `results_published`. Reminders, cancel/reschedule, and practice completion notices are missing. |
+| Student auth & institute context | **Backend API ready** | Login, activation, refresh, logout, password recovery, sessions, institute discovery and selected-institute context are mounted. |
+| Personalized student dashboard | **Backend API ready; frontend integration required** | Bounded institute-scoped dashboard aggregate; announcements explicitly unsupported. |
+| Student profile & digital ID card | **Backend API ready; frontend integration required** | Institute-scoped read APIs for profile and active card; see `docs/api/student-institute-apis.md`. |
+| Courses, batches & lecture schedules | **Backend API ready; frontend integration required** | Institute-scoped course, batch, recurring timetable, actual lecture and holiday reads. |
+| Academic calendar & holidays | **Backend API ready; frontend integration required** | Institute and eligible branch holidays via Student API. |
+| Daily & lecture attendance history | **Backend API ready; frontend integration required** | Summary and paginated daily/lecture history. |
+| Fees, installments & receipts | **Backend API ready; frontend integration required** | Read-only summaries, agreements, installments, payments and receipts; no student payment collection or receipt file download. |
+| Academic materials & resources | **Backend API ready; frontend integration required** | Published targeted materials and authorized short-lived private attachment links. |
+| Assignments, submissions & feedback | **Backend API ready; frontend integration required** | Discovery/detail, own submission lifecycle, private uploads and visible evaluation feedback. |
+| Offline exam schedules & results | **Backend API ready; frontend integration required** | Eligible exam discovery/details and published/visible official results. |
+| Online competitive exams | **Backend API ready; frontend integration required** | Student exam discovery, details, start/resume, question snapshot, answer save, submit, results and policy-gated review are available. Practice uses separate routes. |
+| Practice tests | **Backend API ready; frontend integration required** | Discovery, progress, history, start/resume, question delivery, answer save, submit/scoring, retry and review are available. Practice scores remain separate from official results. |
+| Exam results & answer review | **Backend API ready; frontend integration required** | Published offline results and visibility-gated competitive results/review; practice review is a separate contract. |
+| Rankings, leaderboards & rewards | **Backend API ready; frontend integration required** | Published finalized batch/branch/institute ranking views and own reward history. Existing tie policy remains authoritative. |
+| Achievements & showcase consent | **Backend API ready; frontend integration required** | Multi-institute private history/detail, grant/withdraw consent and public allowlisted showcase. Restricted-context consent withdrawal remains supported. |
+| Formal academic performance | **Backend API ready; frontend integration required** | Student-scoped overview and course/subject details; practice metrics remain separate. |
+| Student notifications | **Backend API ready; frontend integration correction required** | List/count/read operations accept institute filters and apply access/expiration rules before pagination/count. Pass the active institute ID for selected-institute UX. |
 
 ## Scope
 

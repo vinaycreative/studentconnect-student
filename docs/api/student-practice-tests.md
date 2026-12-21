@@ -1,262 +1,133 @@
-# Practice Tests, Answer Review & Online Competitive Examinations
+# Practice Tests & Progress
 
-- **Module 11 — Practice tests & answer review:** `PARTIAL` (4 read-only student endpoints mounted)
-- **Module 10 — Online competitive exams & attempt management:** `MISSING` (schema + CRM config only)
+**Backend source:** `studentconnect-backend` `dev` at `2e40330` (SP-BE-15 lifecycle completion included).
 
-**Backend Source:**
-- `src/modules/academic/exam-attempts/student-practice.routes.ts`
-- `src/modules/academic/exam-attempts/visibility.ts`
-- `src/modules/academic/exam-attempts/evaluation.ts`
-- `src/modules/academic/exam-attempts/exam-configuration.routes.ts` (CRM-only)
-- `supabase/migrations/20261217200000_be16_online_exam_attempts.sql`
-- `supabase/migrations/20261217200001_be16_exam_question_publishing.sql`
-- `supabase/migrations/20261217200002_be16_exam_configuration_rpc.sql`
+All routes require a student bearer token, institute context, active Student Portal access, and `academic.enabled`. The backend resolves the student from the authenticated account and selected institute. UUID path and query values are validated; private records are scoped to that student, institute, exam, and eligible enrollment. Success responses use `{data:...}`; discovery/history use a top-level `pagination` object. Errors use `{error:{code,message}}`.
 
----
+## Discovery and progress
 
-## Visibility Rules (`visibility.ts`)
+| Method and route | Query | Contract |
+| --- | --- | --- |
+| `GET /v1/student/institutes/:instituteId/practice-tests` | `subject_id` UUID; `search` trimmed ≤100; `status` = `available\|in_progress\|completed\|unattempted`; `limit` 1–100 (default 20); `offset` ≥0 (default 0) | [`PracticeTestListResponse`](./student-practice-tests.md#request-and-response-types). Only eligible online practice exams in scheduled/in-progress state and within availability are listed. Includes exam configuration, attempt counts, remaining attempts, best/latest visible percentage. Unlimited configured attempts use `null` for attempt limit and remaining attempts. |
+| `GET /v1/student/institutes/:instituteId/practice-progress` | None | [`PracticeProgressResponse`](./student-practice-tests.md#request-and-response-types). Only visible completed results contribute to scores. Recent attempts are bounded; hidden metrics are null. |
+| `GET /v1/student/institutes/:instituteId/practice-tests/:examId/attempts` | UUID paths | [`PracticeAttemptHistoryResponse`](./student-practice-tests.md#request-and-response-types), newest attempt number first. Score and answer metrics are masked until visibility permits. |
 
-Both result scores and answer keys are gated server-side by the exam's configured policy and whether the attempt is completed (`status` in `['evaluated', 'expired']`).
+`status=available` aliases `unattempted`. Practice data is separate from official examination results, rankings, rewards, and formal grades.
 
-An exam is considered **closed** when `exam.status === 'completed'` OR `Date.parse(exam.availability_ends_at) <= now`.
+## Attempt lifecycle
 
-| Policy Field | Values | Rule |
-|---|---|---|
-| `result_visibility` | `immediate_score` | Visible once attempt is completed |
-| | `after_closing` | Visible once attempt is completed **and** exam is closed |
-| | `after_publication` | Visible once attempt is completed **and** `exam.results_published_at` is non-null (**Note:** no practice publication workflow exists today, so practice exams with `after_publication` keep scores permanently `null`) |
-| `answer_visibility` | `after_submission` | Visible once attempt is completed |
-| | `after_closing` | Visible once attempt is completed **and** exam is closed |
-| | `after_publication` | Visible once attempt is completed **and** `exam.results_published_at` is non-null |
-| | `never` | Never visible |
+| Method and route | Request | Contract |
+| --- | --- | --- |
+| `POST /v1/student/institutes/:instituteId/practice-tests/:examId/attempts` | Optional strict JSON `{ "enrollment_id":"<uuid>" }` | [`PracticeAttemptResponse`](./student-practice-tests.md#request-and-response-types). Starts or resumes the student's active attempt. If multiple enrollments are eligible, `enrollment_id` is required. |
+| `GET /v1/student/institutes/:instituteId/practice-tests/:examId/attempts/:attemptId` | UUID paths | [`PracticeAttemptResponse`](./student-practice-tests.md#request-and-response-types); owned attempt, saved answers and stable question/option order. Answer keys appear only after completion. |
+| `PUT /v1/student/institutes/:instituteId/practice-tests/:examId/attempts/:attemptId/answers/:questionId` | Strict JSON: `expected_version` integer ≥0; `selected_option_ids` UUID array max 10 (default `[]`); `marked_for_review` boolean (default false) | [`PracticeAnswerSaveResponse`](./student-practice-tests.md#request-and-response-types). Stale version returns `409 PRACTICE_ANSWER_VERSION_CONFLICT`; expired/nonactive attempt, invalid question/options, and ownership errors are rejected. |
+| `POST /v1/student/institutes/:instituteId/practice-tests/:examId/attempts/:attemptId/submit` | No body | [`PracticeAttemptSubmitResponse`](./student-practice-tests.md#request-and-response-types). Finalizes/scores the owned active attempt; immediate practice feedback is available after completion. |
+| `GET /v1/student/institutes/:instituteId/practice-tests/:examId/attempts/:attemptId/review` | UUID paths | [`PracticeReviewResponse`](./student-practice-tests.md#request-and-response-types); immutable question snapshot content/options, selected/correct options, explanation and marks after permitted completion. |
 
----
+Attempt rows have independent answers and scores. Students can start subsequent attempts while configured limits and exam availability permit. Finalized attempts are immutable. Cancellation or closure follows the persisted lifecycle and stored attempt deadline rules. No student-token direct database writes are supported; the backend uses guarded RPCs for start, answer save, and finalization.
 
-## Practice Tests & Answer Review (`PARTIAL`)
+Common lifecycle errors include `400 VALIDATION_ERROR`, `401`, `403 PRACTICE_NOT_ELIGIBLE`, `404 PRACTICE_TEST_NOT_FOUND` / `PRACTICE_ATTEMPT_NOT_FOUND`, and `409 PRACTICE_ATTEMPT_LIMIT_REACHED`, `PRACTICE_TEST_NOT_AVAILABLE`, `PRACTICE_ATTEMPT_NOT_ACTIVE`, `PRACTICE_ATTEMPT_EXPIRED`, or `PRACTICE_ANSWER_VERSION_CONFLICT`. Internal module failures use `500` module-specific codes.
 
-All 4 endpoints are mounted under `/v1/student`, require `requireStudentAuth`, validate `:instituteId` (and `:examId` / `:attemptId`) as UUIDs, resolve the active `students` row via `adminDb()` using `(auth_id, institute_id, status='active')`, and do **not** accept a caller-supplied `student_id`.
+## Readiness
 
-### 1. List Eligible Practice Tests
+The prior SP-BE-21 blocker (“practice attempt write APIs missing”) is resolved in backend `dev`. The registered HTTP journey is discovery → start/resume → question delivery → answer save → resume → submit/score → review → retry → progress. Backend integration coverage exercises independent attempts, limits, ownership, authorization, invalid transitions, and verifies practice attempts do not create official results, rankings, rewards, or grades.
 
-`GET /v1/student/institutes/:instituteId/practice-tests`
+## Request and response types
 
-- **Auth:** `requireStudentAuth`
-- **Authorization:** Active student profile in `:instituteId`, active/on-hold enrollment (`student_enrollments.status IN ('active', 'on_hold')`), roster row in `academic_student_exam_results`, `academic_exams` with `purpose = 'practice'`, `delivery_mode = 'online'`, `status IN ('scheduled', 'in_progress')`, and `availability_ends_at > now`.
-- **Query Parameters (strict Zod schema):**
+The following shapes describe the mounted backend contract for this API group. Dates are serialized strings; fields may be nullable or lifecycle-dependent as shown.
 
-| Param | Type | Default | Constraints |
-|---|---|---|---|
-| `subject_id` | UUID | — | Optional filter on `academic_exam_subjects.subject_id` |
-| `search` | string | — | Trimmed, max `100` chars; case-insensitive substring match on `name` |
-| `status` | enum | — | `available` \| `in_progress` \| `completed` \| `unattempted` (`available` aliases `unattempted`) |
-| `limit` | int | `20` | `1..100` |
-| `offset` | int | `0` | `>= 0` |
+```ts
+export type PracticeStartRequest = { enrollment_id?: UUID };
 
-- **Response (`200`):**
-  ```json
-  {
-    "data": {
-      "practice_tests": [
-        {
-          "id": "uuid",
-          "name": "string",
-          "description": "string | null",
-          "subjects": [{ "id": "uuid", "title": "string" }],
-          "total_questions": 20,
-          "maximum_marks": 80,
-          "duration_minutes": 30,
-          "availability_starts_at": "iso-datetime | null",
-          "availability_ends_at": "iso-datetime | null",
-          "attempt_limit": 3,
-          "remaining_attempts": 2,
-          "attempt_count": 1,
-          "personal_best_percentage": 75.5,
-          "latest_attempt_percentage": 75.5,
-          "status": "unattempted | in_progress | completed",
-          "eligible_enrollment_count": 1
-        }
-      ]
-    },
-    "pagination": { "total": 1, "limit": 20, "offset": 0 }
-  }
-  ```
-  - `attempt_limit` and `remaining_attempts` are `null` when `academic_exams.max_attempts === 0` (unlimited).
-  - `personal_best_percentage` and `latest_attempt_percentage` are `null` when no completed attempt has visible results.
-  - `total_questions` is computed from `academic_exam_question_snapshots` for the returned page only.
-  - No answer keys are returned.
-- **Errors:** `400 VALIDATION_ERROR`, `401` (auth errors), `404 STUDENT_PROFILE_NOT_FOUND`, `500 STUDENT_LOOKUP_FAILED`, `500 PRACTICE_DISCOVERY_FAILED`.
+export type PracticeAnswerRequest = { expected_version: number; selected_option_ids?: UUID[]; marked_for_review?: boolean };
 
-### 2. Practice Progress Summary
+export type PracticeTest = {
+  id: UUID; name: string; description: string | null;
+  subjects: Array<{ id: UUID; title: string }>;
+  total_questions: number; maximum_marks: number; duration_minutes: number | null;
+  availability_starts_at: ISODateTime | null; availability_ends_at: ISODateTime | null;
+  attempt_limit: number | null; remaining_attempts: number | null; attempt_count: number;
+  personal_best_percentage: number | null; latest_attempt_percentage: number | null;
+  status: "in_progress" | "completed" | "unattempted"; eligible_enrollment_count: number;
+};
 
-`GET /v1/student/institutes/:instituteId/practice-progress`
+export type PracticeTestListResponse = PaginatedApiResponse<{ practice_tests: PracticeTest[] }>;
 
-- **Auth:** `requireStudentAuth`
-- **Query Parameters:** None.
-- **Aggregation Rules:** Pages through **all** practice attempts for the student in batches of 1000 (`academic_exams.purpose = 'practice'`, ordered by `created_at DESC`). Only completed attempts (`evaluated` | `expired`) with `isResultVisible(...) === true` contribute to score/accuracy metrics.
-  - `accuracy_percentage = correct / (correct + incorrect) * 100` (2 decimals), or `null` if denominator is `0`.
-  - `average_percentage` is mean of visible completed attempt percentages (2 decimals), or `null` if empty.
-  - `recent_attempts` is capped at `20` items; score/answer count fields are masked to `null` when result visibility is not yet open.
-- **Response (`200`):**
-  ```json
-  {
-    "data": {
-      "practice_test_count": 4,
-      "attempt_count": 6,
-      "completed_attempt_count": 5,
-      "average_percentage": 72.5,
-      "accuracy_percentage": 81.25,
-      "correct": 65,
-      "incorrect": 15,
-      "unanswered": 10,
-      "recent_attempts": [
-        {
-          "exam_id": "uuid",
-          "status": "evaluated",
-          "obtained_marks": 28,
-          "maximum_marks": 40,
-          "correct_answers": 7,
-          "incorrect_answers": 1,
-          "unanswered_questions": 2,
-          "percentage": 70,
-          "submitted_at": "iso-datetime | null",
-          "created_at": "iso-datetime",
-          "academic_exams": {
-            "name": "string",
-            "purpose": "practice",
-            "result_visibility": "immediate_score",
-            "availability_ends_at": "iso-datetime | null",
-            "results_published_at": "iso-datetime | null",
-            "status": "scheduled"
-          }
-        }
-      ]
-    }
-  }
-  ```
-- **Errors:** `400 VALIDATION_ERROR`, `401`, `404 STUDENT_PROFILE_NOT_FOUND`, `500 STUDENT_LOOKUP_FAILED`, `500 PRACTICE_PROGRESS_FAILED`.
+export type PracticeAttemptResponse = ApiResponse<{
+  attempt: {
+    id: UUID; exam_id: UUID; enrollment_id: UUID; attempt_number: number;
+    status: string; started_at: ISODateTime; deadline_at: ISODateTime | null;
+    remaining_seconds: number;
+    progress: { total_questions: number; answered_questions: number; marked_for_review: number };
+    result?: { obtained_marks: number | null; maximum_marks: number | null; percentage: number | null;
+      correct_answers: number | null; incorrect_answers: number | null; unanswered_questions: number | null;
+      submitted_at: ISODateTime | null; evaluated_at: ISODateTime | null };
+  };
+  exam: { id: UUID; name: string };
+  questions: Array<{
+    id: UUID; order: number; paper_id: UUID; type: string; content: JsonObject;
+    options: Array<{ id: UUID; content: JsonObject }>;
+    marks: number; negative_marks?: number;
+    answer: { selected_option_ids: UUID[]; marked_for_review: boolean; version: number; saved_at: ISODateTime; awarded_marks?: number | null; evaluation_status?: string | null } | null;
+    correct_option_ids?: UUID[]; explanation?: JsonObject | null;
+  }>;
+}>;
 
-### 3. Practice Test Attempt History
+export type PracticeProgressResponse = ApiResponse<{
+  practice_test_count: number; attempt_count: number; completed_attempt_count: number;
+  average_percentage: number | null; accuracy_percentage: number | null;
+  correct: number | null; incorrect: number | null; unanswered: number | null;
+  recent_attempts: Array<{
+    exam_id: UUID; status: string; obtained_marks: number | null; maximum_marks: number | null;
+    correct_answers: number | null; incorrect_answers: number | null; unanswered_questions: number | null;
+    percentage: number | null; submitted_at: ISODateTime | null; created_at: ISODateTime;
+    academic_exams: { name: string; purpose: "practice"; result_visibility: string; availability_ends_at: ISODateTime | null; results_published_at: ISODateTime | null; status: string };
+  }>;
+}>;
 
-`GET /v1/student/institutes/:instituteId/practice-tests/:examId/attempts`
+export type PracticeAttemptHistoryResponse = ApiResponse<{
+  exam: { id: UUID; name: string };
+  attempts: Array<{
+    id: UUID; attempt_number: number; status: string; started_at: ISODateTime;
+    deadline_at: ISODateTime | null; submitted_at: ISODateTime | null; evaluated_at: ISODateTime | null;
+    total_questions: number; attempted_questions: number | null; correct_answers: number | null;
+    incorrect_answers: number | null; unanswered_questions: number | null;
+    maximum_marks: number | null; positive_marks: number | null; negative_marks: number | null;
+    obtained_marks: number | null; percentage: number | null;
+  }>;
+}>;
 
-- **Auth:** `requireStudentAuth`
-- **Authorization:** Verifies `exam.purpose === 'practice'` and `exam.delivery_mode === 'online'`; filters attempts by `(institute_id, exam_id, student_id)`. Ordered by `attempt_number DESC`.
-- **Response (`200`):**
-  ```json
-  {
-    "data": {
-      "exam": { "id": "uuid", "name": "string" },
-      "attempts": [
-        {
-          "id": "uuid",
-          "attempt_number": 1,
-          "status": "in_progress | submitted | expired | evaluated | invalidated",
-          "started_at": "iso-datetime",
-          "deadline_at": "iso-datetime | null",
-          "submitted_at": "iso-datetime | null",
-          "evaluated_at": "iso-datetime | null",
-          "total_questions": 10,
-          "attempted_questions": 9,
-          "correct_answers": 7,
-          "incorrect_answers": 2,
-          "unanswered_questions": 1,
-          "maximum_marks": 40,
-          "positive_marks": 28,
-          "negative_marks": 2,
-          "obtained_marks": 26,
-          "percentage": 65
-        }
-      ]
-    }
-  }
-  ```
-  - When `isResultVisible(...)` is `false`, `attempted_questions`, `correct_answers`, `incorrect_answers`, `unanswered_questions`, `maximum_marks`, `positive_marks`, `negative_marks`, `obtained_marks`, and `percentage` are all masked to `null`.
-- **Errors:** `400 VALIDATION_ERROR`, `401`, `404 STUDENT_PROFILE_NOT_FOUND`, `404 PRACTICE_TEST_NOT_FOUND`, `500 PRACTICE_HISTORY_FAILED`.
+export type PracticeAnswerSaveResponse = ApiResponse<{ outcome: string; current_version?: number }>;
 
-### 4. Practice Attempt Answer Review
+export type PracticeAttemptSubmitResponse = ApiResponse<PracticeAttemptResponse["data"]> & { finalization: JsonObject };
 
-`GET /v1/student/institutes/:instituteId/practice-tests/:examId/attempts/:attemptId/review`
+export type PracticeReviewAttempt = { id: UUID; status: "evaluated" | "expired"; total_questions: number; attempted_questions: number;
+  correct_answers: number; incorrect_answers: number; unanswered_questions: number; maximum_marks: number;
+  obtained_marks: number; percentage: number; started_at: ISODateTime; submitted_at: ISODateTime | null };
 
-- **Auth:** `requireStudentAuth`
-- **Authorization:** Attempt must belong to the student in `:instituteId` and `:examId`, with `status IN ('evaluated', 'expired')`. Exam must have `purpose = 'practice'`. **Both** `isResultVisible(...)` and `areAnswersVisible(...)` must return `true`.
-- **Response (`200`):**
-  ```json
-  {
-    "data": {
-      "exam": { "id": "uuid", "name": "string" },
-      "attempt": {
-        "id": "uuid",
-        "status": "evaluated",
-        "total_questions": 10,
-        "attempted_questions": 9,
-        "correct_answers": 7,
-        "incorrect_answers": 2,
-        "unanswered_questions": 1,
-        "maximum_marks": 40,
-        "obtained_marks": 26,
-        "percentage": 65,
-        "started_at": "iso-datetime",
-        "submitted_at": "iso-datetime | null"
-      },
-      "result": { "...": "identical duplicate of attempt" },
-      "questions": [
-        {
-          "question_id": "uuid",
-          "exam_subject_id": "uuid",
-          "question_order": 0,
-          "question_type": "single_choice | multiple_choice",
-          "content": {},
-          "options": [],
-          "correct_option_ids": ["uuid"],
-          "explanation": {},
-          "marks": 4,
-          "negative_marks": 1,
-          "answer": {
-            "question_snapshot_id": "uuid",
-            "selected_option_ids": ["uuid"],
-            "evaluation_status": "correct | incorrect | unanswered | null",
-            "awarded_marks": 4,
-            "marked_for_review": false
-          }
-        }
-      ]
-    }
-  }
-  ```
-  - `answer` is `null` if no row exists in `academic_exam_attempt_answers` for that question snapshot.
-- **Errors:** `400 VALIDATION_ERROR`, `401`, `403 PRACTICE_REVIEW_NOT_AVAILABLE`, `404 STUDENT_PROFILE_NOT_FOUND`, `404 PRACTICE_ATTEMPT_NOT_FOUND`, `404 PRACTICE_TEST_NOT_FOUND`, `500 PRACTICE_REVIEW_FAILED`.
+export type PracticeReviewResponse = ApiResponse<{
+  exam: { id: UUID; name: string };
+  attempt: PracticeReviewAttempt;
+  result: PracticeReviewAttempt;
+  questions: Array<{ question_id: UUID; exam_subject_id: UUID; question_order: number; question_type: string;
+    content: JsonObject; options: Array<{ id: UUID; content: JsonObject }>;
+    correct_option_ids: UUID[]; explanation: JsonObject | null; marks: number; negative_marks: number;
+    answer: { question_snapshot_id: UUID; selected_option_ids: UUID[]; evaluation_status: string | null;
+      awarded_marks: number | null; marked_for_review: boolean } | null }>;
+}>;
+```
 
-### Known Practice Gaps & Quirks
+Practice history and review have route-specific projections in [student-practice-tests.md](./student-practice-tests.md). Scores and answer fields are nullable/omitted until allowed by practice lifecycle and visibility rules.
 
-1. **No write APIs:** No endpoint or RPC exists to start, resume, save answers, or submit a practice attempt.
-2. **Closed tests vanish from discovery:** `GET .../practice-tests` requires `status IN ('scheduled', 'in_progress')` and `availability_ends_at > now`, so completed/expired tests only appear in `practice-progress` and `.../attempts`.
-3. **`status=available` excludes `in_progress`:** Filter aliases `available` solely to `unattempted`.
-4. **`remaining_attempts` counts all rows:** `examAttempts.length` counts `in_progress` and `invalidated` attempts too.
-5. **Duplicate payload key:** `review` returns identical objects for `attempt` and `result`.
-6. **Question reuse risk:** Disclosing answers in practice review does not block the same `academic_questions` version from being attached to a competitive exam.
-7. **Unverified:** Zero authenticated integration tests.
+## Results, rankings, achievements and notifications
 
----
+```ts
+export type UUID = string;
+export type ISODate = string;
+export type ISODateTime = string;
+export type Money = string;
+export type JsonObject = Record<string, unknown>;
+export type ApiResponse<T> = { data: T };
+export type PaginatedApiResponse<T> = { data: T; pagination: { total: number; limit: number; offset: number } };
 
-## Online Competitive Examinations & Attempt Management (`MISSING`)
-
-### What Exists (Non-Student)
-
-- **Schema:** `academic_questions`, `academic_exam_question_snapshots`, `academic_exam_question_links`, `academic_exam_attempts`, `academic_exam_attempt_answers` (student RLS allows `SELECT` only on own attempts/answers — no direct write policies).
-- **CRM Routes (`/v1/institutes/:instituteId/*`, require `academic.exams.manage` or `read`):**
-  - `GET /academic-questions`, `POST /academic-questions`
-  - `PUT /academic-exams/:examId/configuration`
-  - `PUT /academic-exams/:examId/papers/:paperId/questions`
-  - `POST /academic-exams/:examId/publish-online`
-  - `GET /academic-exams/:examId/question-analytics?attempts=all|first|latest`
-- **Shared Logic:** `evaluateExam` (`evaluation.ts`) — single/multiple choice exact match, positive/negative marks, subject breakdown (currently allows negative totals).
-
-### What Is Missing (Blocked by BE-15 & BE-20)
-
-- Student online competitive exam discovery & detail endpoints.
-- Transactional student attempt RPCs & APIs: start / resume (idempotent), fetch shuffled question snapshot payload (without `correct_option_ids` or `explanation`), versioned save answer / mark for review, and submit / evaluate.
-- Scheduled/restart-safe expiry worker for attempts passing `deadline_at`.
-- Integration of evaluated online competitive attempts into official `academic_student_exam_results` (required before official reports, rankings, rewards, and achievements can use online competitive exams).
-- Authorized competitive reattempt / invalidation flow.
-- Load & concurrency verification.
-- Approval of open BE-15 product decisions (duration/attempt limits, release defaults, negative total clamping vs preservation, cancellation/reschedule policy, tied-reward semantics, disclosed question reuse prevention, question image storage, reminders, and load targets).
+```
