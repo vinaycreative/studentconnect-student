@@ -7,6 +7,7 @@ import {
   ArrowRightIcon,
   BookOpenIcon,
   Building2Icon,
+  CalendarCheck2Icon,
   CalendarClockIcon,
   CalendarDaysIcon,
   CalendarOffIcon,
@@ -235,6 +236,16 @@ export function CourseDetailView({ courseId }: { courseId: string }) {
                 >
                   <CalendarDaysIcon className="size-3.5" aria-hidden="true" />
                   <span>Recurring Timetable</span>
+                </Link>
+                <Link
+                  href={`/learn/attendance?course=${encodeURIComponent(detail.course.id)}`}
+                  className={buttonVariants({
+                    variant: "outline",
+                    size: "sm",
+                  })}
+                >
+                  <CalendarCheck2Icon className="size-3.5" aria-hidden="true" />
+                  <span>Attendance</span>
                 </Link>
               </div>
             </CardContent>

@@ -2,7 +2,12 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BookOpenIcon, CalendarClockIcon, CalendarDaysIcon } from "lucide-react"
+import {
+  BookOpenIcon,
+  CalendarCheck2Icon,
+  CalendarClockIcon,
+  CalendarDaysIcon,
+} from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -34,11 +39,20 @@ const LEARN_TABS = [
       pathname === "/learn/timetable" ||
       pathname.startsWith("/learn/timetable/"),
   },
+  {
+    id: "attendance",
+    label: "Attendance",
+    href: "/learn/attendance",
+    icon: CalendarCheck2Icon,
+    isActive: (pathname: string) =>
+      pathname === "/learn/attendance" ||
+      pathname.startsWith("/learn/attendance/"),
+  },
 ] as const
 
 export function LearnSectionTabs({
   title = "Learn",
-  subtitle = "Your enrolled courses, assigned batches, schedule, and timetable",
+  subtitle = "Your enrolled courses, assigned batches, schedule, timetable, and attendance",
 }: {
   title?: string
   subtitle?: string
