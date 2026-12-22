@@ -250,13 +250,27 @@ function ResultDetailContent({
             </div>
           </div>
 
-          <Badge
-            variant={pubMeta.variant}
-            className="gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
-          >
-            <CheckCircle2Icon className="size-3.5" aria-hidden="true" />
-            <span>{pubMeta.label}</span>
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant={pubMeta.variant}
+              className="gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+            >
+              <CheckCircle2Icon className="size-3.5" aria-hidden="true" />
+              <span>{pubMeta.label}</span>
+            </Badge>
+            {entry.publication_status === "published" ? (
+              <Link
+                href={`/progress/rankings/${encodeURIComponent(examId)}`}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "h-8 gap-1.5"
+                )}
+              >
+                <TrophyIcon className="size-3.5" aria-hidden="true" />
+                <span>View Ranking</span>
+              </Link>
+            ) : null}
+          </div>
         </div>
 
         {/* Multi-enrollment / Multi-attempt picker */}
