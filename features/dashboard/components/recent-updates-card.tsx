@@ -52,6 +52,7 @@ export function RecentUpdatesCard({
   return (
     <Card
       id="notifications"
+      role="region"
       className="scroll-mt-20"
       aria-labelledby="recent-updates-title"
     >

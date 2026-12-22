@@ -3,6 +3,7 @@
 import {
   configureHttpAuth,
   configureHttpInstitute,
+  HttpError,
   normalizeHttpError,
 } from "@/lib/http"
 import { getQueryClient } from "@/lib/query-client"
@@ -22,8 +23,13 @@ import type { SessionEndReason } from "@/features/auth/types"
 import { resetInstituteBranding } from "@/features/institutes/branding"
 import { useInstituteStore } from "@/features/institutes/store"
 
+export type BootstrapSessionResult =
+  | { status: "authenticated" }
+  | { status: "unauthenticated" }
+  | { status: "error"; error: HttpError }
+
 let inFlightRefresh: Promise<string | null> | null = null
-let inFlightBootstrap: Promise<boolean> | null = null
+let inFlightBootstrap: Promise<BootstrapSessionResult> | null = null
 let httpConfigured = false
 
 export function resetStudentClientState(reason: SessionEndReason = null): void {
@@ -112,12 +118,12 @@ export function ensureHttpClientsConfigured(): void {
  */
 export async function bootstrapStudentSession(options?: {
   requireCheck?: boolean
-}): Promise<boolean> {
+}): Promise<BootstrapSessionResult> {
   ensureHttpClientsConfigured()
 
   const store = useStudentAuthStore.getState()
   if (store.accessToken && store.status === "authenticated") {
-    return true
+    return { status: "authenticated" }
   }
 
   const shouldRefresh = options?.requireCheck === true || readSessionHint()
@@ -126,19 +132,21 @@ export async function bootstrapStudentSession(options?: {
       store.setStatus("unauthenticated")
       store.markBootstrapped()
     }
-    return false
+    return { status: "unauthenticated" }
   }
 
   if (inFlightBootstrap) {
     return inFlightBootstrap
   }
 
-  inFlightBootstrap = (async () => {
+  inFlightBootstrap = (async (): Promise<BootstrapSessionResult> => {
     try {
       const token = await refreshAccessToken()
-      return Boolean(token)
-    } catch {
-      return false
+      return token
+        ? { status: "authenticated" }
+        : { status: "unauthenticated" }
+    } catch (error) {
+      return { status: "error", error: normalizeHttpError(error) }
     } finally {
       inFlightBootstrap = null
     }

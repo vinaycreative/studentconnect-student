@@ -27,6 +27,23 @@ type AppHeaderProps = {
   onLogout: () => void
 }
 
+export function getHeaderSectionTitle(pathname: string): string {
+  const activeItem = getActiveNavItem(pathname)
+  if (activeItem) {
+    return activeItem.label
+  }
+  if (pathname === "/fees" || pathname.startsWith("/fees/")) {
+    return "Fees & Receipts"
+  }
+  if (
+    pathname === "/notifications" ||
+    pathname.startsWith("/notifications/")
+  ) {
+    return "Notifications"
+  }
+  return "Student Portal"
+}
+
 export function AppHeader({
   institute,
   student,
@@ -41,7 +58,7 @@ export function AppHeader({
   onLogout,
 }: AppHeaderProps) {
   const pathname = usePathname()
-  const activeItem = getActiveNavItem(pathname)
+  const sectionTitle = getHeaderSectionTitle(pathname)
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-card/85">
@@ -60,13 +77,13 @@ export function AppHeader({
                 {institute.name}
               </p>
               <p className="truncate text-[11px] leading-tight text-muted-foreground">
-                {activeItem?.label ?? "Student Portal"}
+                {sectionTitle}
               </p>
             </div>
           </div>
 
           <p className="hidden truncate text-base font-semibold tracking-tight text-foreground lg:block">
-            {activeItem?.label ?? "Student Portal"}
+            {sectionTitle}
           </p>
         </div>
 

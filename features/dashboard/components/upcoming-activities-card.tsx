@@ -78,7 +78,7 @@ export function UpcomingActivitiesCard({
   const practiceTotal = practiceTests.data?.total ?? 0
 
   return (
-    <Card aria-labelledby="upcoming-activities-title">
+    <Card role="region" aria-labelledby="upcoming-activities-title">
       <CardHeader>
         <div className="flex items-center gap-2.5">
           <div
