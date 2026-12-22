@@ -62,4 +62,52 @@ export const progressQueryKeys = {
       "detail",
       achievementId,
     ] as const,
+
+  academicPerformance: (
+    authId: string | null,
+    instituteId: string,
+    filters?: { course_id?: string; from_date?: string; to_date?: string }
+  ) =>
+    [
+      ...progressQueryKeys.instituteRoot(authId, instituteId),
+      "academic-performance",
+      {
+        course_id: filters?.course_id ?? null,
+        from_date: filters?.from_date ?? null,
+        to_date: filters?.to_date ?? null,
+      },
+    ] as const,
+
+  coursePerformance: (
+    authId: string | null,
+    instituteId: string,
+    courseId: string,
+    filters?: { from_date?: string; to_date?: string }
+  ) =>
+    [
+      ...progressQueryKeys.instituteRoot(authId, instituteId),
+      "course-performance",
+      courseId,
+      {
+        from_date: filters?.from_date ?? null,
+        to_date: filters?.to_date ?? null,
+      },
+    ] as const,
+
+  subjectPerformance: (
+    authId: string | null,
+    instituteId: string,
+    subjectId: string,
+    filters?: { course_id?: string; from_date?: string; to_date?: string }
+  ) =>
+    [
+      ...progressQueryKeys.instituteRoot(authId, instituteId),
+      "subject-performance",
+      subjectId,
+      {
+        course_id: filters?.course_id ?? null,
+        from_date: filters?.from_date ?? null,
+        to_date: filters?.to_date ?? null,
+      },
+    ] as const,
 } as const
