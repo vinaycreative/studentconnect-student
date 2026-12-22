@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { BellIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -69,13 +70,19 @@ export function RecentUpdatesCard({
             </CardDescription>
           </div>
         </div>
-        {unreadCount > 0 ? (
-          <CardAction>
+        <CardAction className="flex items-center gap-2">
+          {unreadCount > 0 ? (
             <Badge variant="default" className="tabular-nums">
               {unreadCount} unread
             </Badge>
-          </CardAction>
-        ) : null}
+          ) : null}
+          <Link
+            href="/notifications"
+            className="text-xs font-semibold text-primary hover:underline"
+          >
+            View All
+          </Link>
+        </CardAction>
       </CardHeader>
 
       <CardContent className="space-y-2.5">
@@ -107,42 +114,44 @@ export function RecentUpdatesCard({
               const isUnread = !item.read_at
 
               return (
-                <li
-                  key={item.id}
-                  className={cn(
-                    "space-y-1 rounded-xl border p-3",
-                    isUnread
-                      ? "border-primary/20 bg-primary-soft/40"
-                      : "border-border bg-surface-subtle"
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      {isUnread ? (
-                        <span
-                          className="size-2 shrink-0 rounded-full bg-primary"
-                          aria-label="Unread"
-                        />
+                <li key={item.id}>
+                  <Link
+                    href="/notifications"
+                    className={cn(
+                      "block space-y-1 rounded-xl border p-3 transition-colors hover:border-primary/35",
+                      isUnread
+                        ? "border-primary/20 bg-primary-soft/40"
+                        : "border-border bg-surface-subtle"
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        {isUnread ? (
+                          <span
+                            className="size-2 shrink-0 rounded-full bg-primary"
+                            aria-label="Unread"
+                          />
+                        ) : null}
+                        <Badge
+                          variant={typeMeta.variant}
+                          className="px-2 py-0.5 text-[10px]"
+                        >
+                          {typeMeta.label}
+                        </Badge>
+                      </div>
+                      {timestamp ? (
+                        <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                          {timestamp}
+                        </span>
                       ) : null}
-                      <Badge
-                        variant={typeMeta.variant}
-                        className="px-2 py-0.5 text-[10px]"
-                      >
-                        {typeMeta.label}
-                      </Badge>
                     </div>
-                    {timestamp ? (
-                      <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-                        {timestamp}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="text-xs font-semibold leading-snug text-foreground">
-                    {item.title}
-                  </p>
-                  <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                    {item.message}
-                  </p>
+                    <p className="text-xs font-semibold leading-snug text-foreground">
+                      {item.title}
+                    </p>
+                    <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                      {item.message}
+                    </p>
+                  </Link>
                 </li>
               )
             })}

@@ -16,7 +16,7 @@ import { getActiveNavItem, getVisibleNavItems } from "@/config/navigation"
 import { AppHeader } from "@/components/layout/app-header"
 import { BottomNav } from "@/components/layout/bottom-nav"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
-import { useDashboardNotificationUnreadCount } from "@/features/dashboard/hooks/use-dashboard-data"
+import { useNotificationUnreadCount } from "@/features/notifications/hooks/use-notifications"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -155,7 +155,7 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
     [hasEntitlement]
   )
 
-  const unreadCountQuery = useDashboardNotificationUnreadCount(
+  const unreadCountQuery = useNotificationUnreadCount(
     activeInstituteId,
     Boolean(activeInstituteId) &&
       !isTransitioning &&

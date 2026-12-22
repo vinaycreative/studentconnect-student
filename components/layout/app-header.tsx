@@ -1,8 +1,6 @@
 "use client"
 
-import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BellIcon } from "lucide-react"
 
 import { getActiveNavItem } from "@/config/navigation"
 import { ThemeModeSwitcher } from "@/components/common/theme-mode-switcher"
@@ -13,6 +11,7 @@ import type {
   StudentInstituteContext,
   StudentInstituteMembership,
 } from "@/features/institutes/types"
+import { NotificationBellMenu } from "@/features/notifications/components/notification-bell-menu"
 
 type AppHeaderProps = {
   institute: StudentInstituteContext["institute"]
@@ -77,22 +76,11 @@ export function AppHeader({
             <ThemeModeSwitcher />
           </div>
 
-          <Link
-            href="/home#notifications"
-            aria-label={
-              unreadNotificationCount > 0
-                ? `Notifications (${unreadNotificationCount} unread)`
-                : "Notifications"
-            }
-            className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
-          >
-            <BellIcon className="size-5" aria-hidden="true" />
-            {unreadNotificationCount > 0 ? (
-              <span className="absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full bg-info text-[10px] font-bold leading-none text-info-foreground tabular-nums">
-                {unreadNotificationCount > 9 ? "9+" : unreadNotificationCount}
-              </span>
-            ) : null}
-          </Link>
+          <NotificationBellMenu
+            instituteId={institute.id}
+            timeZone={institute.timezone}
+            unreadCount={unreadNotificationCount}
+          />
 
           <div className="lg:hidden">
             <AccountMenu
