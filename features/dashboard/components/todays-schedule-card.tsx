@@ -72,7 +72,7 @@ export function TodaysScheduleCard({
     : null
 
   return (
-    <Card aria-labelledby="todays-schedule-title">
+    <Card role="region" aria-labelledby="todays-schedule-title">
       <CardHeader>
         <div className="flex items-center gap-2.5">
           <div

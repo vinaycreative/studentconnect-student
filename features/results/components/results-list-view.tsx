@@ -302,13 +302,13 @@ function ResultsListContent({
       </div>
 
       {/* Filter Bar */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
         {courseOptions.length > 0 ? (
           <select
             aria-label="Filter by course"
             value={courseId}
             onChange={(event) => setCourseId(event.target.value)}
-            className="h-11 rounded-xl border border-input bg-card px-3.5 text-sm font-medium text-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40 lg:col-span-3"
+            className="h-11 rounded-xl border border-input bg-card px-3.5 text-sm font-medium text-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40 sm:w-48 sm:shrink-0"
           >
             <option value="">All Courses</option>
             {courseOptions.map((c) => (
@@ -325,19 +325,14 @@ function ResultsListContent({
           onChange={(event) =>
             setTypeFilter(event.target.value as ResultTypeFilter)
           }
-          className="h-11 rounded-xl border border-input bg-card px-3.5 text-sm font-medium text-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40 lg:col-span-3"
+          className="h-11 rounded-xl border border-input bg-card px-3.5 text-sm font-medium text-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40 sm:w-44 sm:shrink-0"
         >
           <option value="all">All Types</option>
           <option value="online_competitive">Online Exams</option>
           <option value="offline">Offline Exams</option>
         </select>
 
-        <div
-          className={cn(
-            "relative",
-            courseOptions.length > 0 ? "lg:col-span-6" : "lg:col-span-9"
-          )}
-        >
+        <div className="relative min-w-0 flex-1">
           <SearchIcon
             className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"

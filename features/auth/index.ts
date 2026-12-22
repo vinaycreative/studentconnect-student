@@ -19,6 +19,7 @@ export {
 
 export {
   bootstrapStudentSession,
+  type BootstrapSessionResult,
   ensureHttpClientsConfigured,
   performStudentLogout,
   refreshAccessToken,

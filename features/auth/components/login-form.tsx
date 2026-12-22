@@ -37,10 +37,13 @@ export function LoginForm() {
   const { isAuthenticated, sessionEndReason } = useStudentAuth()
   const loginMutation = useLoginMutation()
   const [formError, setFormError] = React.useState<string | null>(null)
-  const [isCheckingSession, setIsCheckingSession] = React.useState(true)
 
   const nextPath = getSafeNextPath(searchParams.get("next"))
   const reasonParam = isSessionReasonParam(searchParams.get("reason"))
+  const manualSignIn = searchParams.get("manual") === "1"
+  const [isCheckingSession, setIsCheckingSession] = React.useState(
+    !manualSignIn
+  )
   const sessionNotice = getSessionNoticeMessage(reasonParam ?? sessionEndReason)
 
   const {
@@ -56,12 +59,15 @@ export function LoginForm() {
   })
 
   React.useEffect(() => {
+    if (manualSignIn) {
+      return
+    }
     let active = true
-    void bootstrapStudentSession({ requireCheck: false }).then((restored) => {
+    void bootstrapStudentSession({ requireCheck: false }).then((result) => {
       if (!active) {
         return
       }
-      if (restored) {
+      if (result.status === "authenticated") {
         router.replace(nextPath)
         return
       }
@@ -70,7 +76,7 @@ export function LoginForm() {
     return () => {
       active = false
     }
-  }, [nextPath, router])
+  }, [manualSignIn, nextPath, router])
 
   React.useEffect(() => {
     if (isAuthenticated && !isCheckingSession) {

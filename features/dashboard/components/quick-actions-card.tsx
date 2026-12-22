@@ -81,7 +81,7 @@ export function QuickActionsCard({
   )
 
   return (
-    <Card aria-labelledby="quick-actions-title">
+    <Card role="region" aria-labelledby="quick-actions-title">
       <CardHeader>
         <CardTitle id="quick-actions-title">Quick Actions</CardTitle>
         <CardDescription className="text-xs">

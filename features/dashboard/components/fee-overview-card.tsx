@@ -71,7 +71,7 @@ export function FeeOverviewCard({
   )
 
   return (
-    <Card aria-labelledby="fee-overview-title">
+    <Card role="region" aria-labelledby="fee-overview-title">
       <CardHeader>
         <div className="flex items-center gap-2.5">
           <div
