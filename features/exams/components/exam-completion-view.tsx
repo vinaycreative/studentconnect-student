@@ -143,13 +143,17 @@ export function ExamCompletionView({
           {/* Action Buttons matching reference screenshot */}
           <div className="mt-7 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
             <Link
-              href={detailHref}
+              href={
+                hasVisibleScore
+                  ? `/exams/results/${encodeURIComponent(exam.id)}?attemptId=${encodeURIComponent(attempt.id)}`
+                  : detailHref
+              }
               className={cn(
                 buttonVariants({ variant: "outline", size: "default" }),
                 "h-11 w-full"
               )}
             >
-              View Exam Details
+              {hasVisibleScore ? "View Result Details" : "View Exam Details"}
             </Link>
             <Link
               href="/exams"

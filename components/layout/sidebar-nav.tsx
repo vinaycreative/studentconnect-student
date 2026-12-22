@@ -126,7 +126,8 @@ const EXAM_CHILDREN: readonly SidebarChildItem[] = [
     isActive: (pathname) =>
       pathname === "/exams" ||
       (pathname.startsWith("/exams/") &&
-        !pathname.startsWith("/exams/practice")),
+        !pathname.startsWith("/exams/practice") &&
+        !pathname.startsWith("/exams/results")),
   },
   {
     id: "practice-tests",
@@ -139,8 +140,10 @@ const EXAM_CHILDREN: readonly SidebarChildItem[] = [
   {
     id: "results",
     label: "Results",
-    href: "/exams",
-    isActive: () => false,
+    href: "/exams/results",
+    isActive: (pathname) =>
+      pathname === "/exams/results" ||
+      pathname.startsWith("/exams/results/"),
   },
 ]
 

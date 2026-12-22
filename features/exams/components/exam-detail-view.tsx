@@ -657,12 +657,25 @@ function ExamDetailContent({
                   </p>
                 </div>
               </div>
-              <Badge
-                variant={exam.result.published ? "success" : "secondary"}
-                className="rounded-md px-2.5 py-1 text-xs"
-              >
-                {exam.result.published ? "Published" : "Pending"}
-              </Badge>
+              <div className="flex items-center gap-2.5">
+                <Badge
+                  variant={exam.result.published ? "success" : "secondary"}
+                  className="rounded-md px-2.5 py-1 text-xs"
+                >
+                  {exam.result.published ? "Published" : "Pending"}
+                </Badge>
+                {exam.result.published ? (
+                  <Link
+                    href={`/exams/results/${encodeURIComponent(exam.id)}`}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "h-8"
+                    )}
+                  >
+                    View Result
+                  </Link>
+                ) : null}
+              </div>
             </section>
           </CardContent>
         </Card>
