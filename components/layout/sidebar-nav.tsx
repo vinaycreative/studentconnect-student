@@ -150,21 +150,26 @@ const EXAM_CHILDREN: readonly SidebarChildItem[] = [
 const PROGRESS_CHILDREN: readonly SidebarChildItem[] = [
   {
     id: "performance",
-    label: "Academic Performance",
+    label: "My Progress",
     href: "/progress",
-    isActive: () => false,
+    isActive: (pathname) => pathname === "/progress",
   },
   {
     id: "rankings",
     label: "Rankings",
-    href: "/progress",
-    isActive: () => false,
+    href: "/progress/rankings",
+    isActive: (pathname) =>
+      pathname === "/progress/rankings" ||
+      pathname.startsWith("/progress/rankings/"),
   },
   {
     id: "rewards",
     label: "Rewards & Achievements",
-    href: "/progress",
-    isActive: () => false,
+    href: "/progress/rewards",
+    isActive: (pathname) =>
+      pathname === "/progress/rewards" ||
+      pathname.startsWith("/progress/rewards/") ||
+      pathname.startsWith("/progress/achievements/"),
   },
 ]
 
@@ -565,21 +570,25 @@ export function SidebarNav({
 
                 {expandedGroups.progress ? (
                   <ul className="mt-0.5 space-y-0.5 pl-9">
-                    {PROGRESS_CHILDREN.map((child) => (
-                      <li key={child.id}>
-                        <Link
-                          href={child.href}
-                          className={cn(
-                            "flex min-h-9 items-center rounded-lg px-2.5 py-1.5 text-[13px] transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-                            isProgressGroupActive && child.id === "performance"
-                              ? "bg-primary-soft font-semibold text-primary-soft-foreground"
-                              : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                          )}
-                        >
-                          <span className="truncate">{child.label}</span>
-                        </Link>
-                      </li>
-                    ))}
+                    {PROGRESS_CHILDREN.map((child) => {
+                      const active = child.isActive(pathname)
+                      return (
+                        <li key={child.id}>
+                          <Link
+                            href={child.href}
+                            aria-current={active ? "page" : undefined}
+                            className={cn(
+                              "flex min-h-9 items-center rounded-lg px-2.5 py-1.5 text-[13px] transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                              active
+                                ? "bg-primary-soft font-semibold text-primary-soft-foreground"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                            )}
+                          >
+                            <span className="truncate">{child.label}</span>
+                          </Link>
+                        </li>
+                      )
+                    })}
                   </ul>
                 ) : null}
               </div>
