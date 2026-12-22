@@ -1,0 +1,393 @@
+import {
+  AwardIcon,
+  BellIcon,
+  BookOpenIcon,
+  CalendarCheck2Icon,
+  CalendarIcon,
+  ClipboardCheckIcon,
+  FileTextIcon,
+  GiftIcon,
+  LayersIcon,
+  ReceiptIcon,
+  ShieldCheckIcon,
+  TrophyIcon,
+  WalletIcon,
+  type LucideIcon,
+} from "lucide-react"
+
+import { resolveSafeTimeZone } from "@/features/dashboard/utils"
+import { isValidUuid } from "@/features/exams/attempt-utils"
+import type { ExamBadgeVariant } from "@/features/exams/types"
+import type {
+  NotificationActionLink,
+  NotificationDateGroup,
+  StudentNotification,
+} from "@/features/notifications/types"
+
+export type NotificationCategoryOption = {
+  value: string
+  label: string
+  entitlement?: "academic.enabled" | "fees.enabled"
+}
+
+/**
+ * Exact notification_type values emitted & filtered by `student-notifications.routes.ts`.
+ */
+export const SUPPORTED_NOTIFICATION_TYPES: ReadonlyArray<NotificationCategoryOption> = [
+  { value: "academic_material_published", label: "Academic Material", entitlement: "academic.enabled" },
+  { value: "assignment_published", label: "Assignment Published", entitlement: "academic.enabled" },
+  { value: "assignment_deadline_changed", label: "Assignment Deadline", entitlement: "academic.enabled" },
+  { value: "assignment_evaluated", label: "Assignment Evaluated", entitlement: "academic.enabled" },
+  { value: "lecture_cancelled", label: "Lecture Cancelled", entitlement: "academic.enabled" },
+  { value: "lecture_rescheduled", label: "Lecture Rescheduled", entitlement: "academic.enabled" },
+  { value: "exam_scheduled", label: "Exam Scheduled", entitlement: "academic.enabled" },
+  { value: "online_exam_published", label: "Online Exam Published", entitlement: "academic.enabled" },
+  { value: "exam_schedule_changed", label: "Exam Schedule Changed", entitlement: "academic.enabled" },
+  { value: "exam_cancelled", label: "Exam Cancelled", entitlement: "academic.enabled" },
+  { value: "practice_test_available", label: "Practice Test", entitlement: "academic.enabled" },
+  { value: "results_published", label: "Results Published", entitlement: "academic.enabled" },
+  { value: "ranking_published", label: "Ranking Published", entitlement: "academic.enabled" },
+  { value: "reward_updated", label: "Reward Updated", entitlement: "academic.enabled" },
+  { value: "student_achievement_verified", label: "Achievement Verified", entitlement: "academic.enabled" },
+  { value: "fee_agreement_available", label: "Fee Agreement", entitlement: "fees.enabled" },
+  { value: "installment_due_date_changed", label: "Installment Due Date", entitlement: "fees.enabled" },
+  { value: "payment_confirmed", label: "Payment Confirmed", entitlement: "fees.enabled" },
+  { value: "receipt_available", label: "Receipt Available", entitlement: "fees.enabled" },
+  { value: "fee_adjustment_applied", label: "Fee Adjustment", entitlement: "fees.enabled" },
+  { value: "fee_refund_processed", label: "Refund Processed", entitlement: "fees.enabled" },
+]
+
+export function getNotificationVisualMeta(type: string): {
+  label: string
+  icon: LucideIcon
+  tileClass: string
+  badgeVariant: ExamBadgeVariant
+} {
+  switch (type) {
+    case "ranking_published":
+      return {
+        label: "Ranking",
+        icon: TrophyIcon,
+        tileClass: "bg-warning-soft text-warning-soft-foreground",
+        badgeVariant: "warning",
+      }
+    case "reward_updated":
+      return {
+        label: "Reward",
+        icon: GiftIcon,
+        tileClass: "bg-warning-soft text-warning-soft-foreground",
+        badgeVariant: "warning",
+      }
+    case "student_achievement_verified":
+      return {
+        label: "Achievement",
+        icon: AwardIcon,
+        tileClass: "bg-warning-soft text-warning-soft-foreground",
+        badgeVariant: "success",
+      }
+    case "results_published":
+      return {
+        label: "Results",
+        icon: ClipboardCheckIcon,
+        tileClass: "bg-success-soft text-success-soft-foreground",
+        badgeVariant: "success",
+      }
+    case "assignment_published":
+    case "assignment_deadline_changed":
+    case "assignment_evaluated":
+      return {
+        label:
+          type === "assignment_evaluated"
+            ? "Assignment Evaluated"
+            : type === "assignment_deadline_changed"
+              ? "Deadline Update"
+              : "Assignment",
+        icon: FileTextIcon,
+        tileClass: "bg-purple-soft text-purple-soft-foreground",
+        badgeVariant: "default",
+      }
+    case "academic_material_published":
+      return {
+        label: "Material",
+        icon: BookOpenIcon,
+        tileClass: "bg-teal-soft text-teal-soft-foreground",
+        badgeVariant: "info",
+      }
+    case "lecture_cancelled":
+    case "lecture_rescheduled":
+      return {
+        label: type === "lecture_cancelled" ? "Lecture Cancelled" : "Lecture Update",
+        icon: CalendarCheck2Icon,
+        tileClass:
+          type === "lecture_cancelled"
+            ? "bg-error-soft text-error-soft-foreground"
+            : "bg-info-soft text-info-soft-foreground",
+        badgeVariant: type === "lecture_cancelled" ? "error" : "info",
+      }
+    case "exam_scheduled":
+    case "online_exam_published":
+    case "exam_schedule_changed":
+    case "exam_cancelled":
+      return {
+        label:
+          type === "exam_cancelled"
+            ? "Exam Cancelled"
+            : type === "online_exam_published"
+              ? "Online Exam"
+              : "Examination",
+        icon: CalendarIcon,
+        tileClass:
+          type === "exam_cancelled"
+            ? "bg-error-soft text-error-soft-foreground"
+            : "bg-info-soft text-info-soft-foreground",
+        badgeVariant: type === "exam_cancelled" ? "error" : "info",
+      }
+    case "practice_test_available":
+      return {
+        label: "Practice Test",
+        icon: LayersIcon,
+        tileClass: "bg-primary-soft text-primary",
+        badgeVariant: "default",
+      }
+    case "fee_agreement_available":
+    case "installment_due_date_changed":
+    case "payment_confirmed":
+    case "receipt_available":
+    case "fee_adjustment_applied":
+    case "fee_refund_processed":
+      return {
+        label:
+          type === "receipt_available"
+            ? "Receipt"
+            : type === "payment_confirmed"
+              ? "Payment"
+              : "Fees",
+        icon: type === "receipt_available" ? ReceiptIcon : WalletIcon,
+        tileClass:
+          type === "payment_confirmed"
+            ? "bg-success-soft text-success-soft-foreground"
+            : "bg-primary-soft text-primary",
+        badgeVariant: type === "payment_confirmed" ? "success" : "secondary",
+      }
+    default:
+      if (/security|login|password|account/i.test(type)) {
+        return {
+          label: "Security",
+          icon: ShieldCheckIcon,
+          tileClass: "bg-info-soft text-info-soft-foreground",
+          badgeVariant: "info",
+        }
+      }
+      return {
+        label: type
+          .replace(/_/g, " ")
+          .replace(/\b\w/g, (char) => char.toUpperCase()),
+        icon: BellIcon,
+        tileClass: "bg-surface-subtle text-muted-foreground",
+        badgeVariant: "secondary",
+      }
+  }
+}
+
+function readUuidField(
+  actionData: Record<string, unknown> | null | undefined,
+  keys: string[]
+): string | null {
+  if (!actionData || typeof actionData !== "object") return null
+  for (const key of keys) {
+    const val = actionData[key]
+    if (typeof val === "string" && isValidUuid(val)) return val
+  }
+  return null
+}
+
+/**
+ * Resolves safe internal Student Portal navigation targets strictly from
+ * backend `notification_type` and validated UUID fields in `action_data`.
+ * Never returns external URLs or unvalidated dynamic paths.
+ */
+export function resolveNotificationActionLink(
+  notification: Pick<StudentNotification, "notification_type" | "action_data">
+): NotificationActionLink | null {
+  const type = notification.notification_type
+  const data = notification.action_data
+
+  const examId = readUuidField(data, ["exam_id"])
+  const assignmentId = readUuidField(data, ["assignment_id"])
+  const materialId = readUuidField(data, ["material_id"])
+  const achievementId = readUuidField(data, ["achievement_id"])
+  const agreementId = readUuidField(data, ["agreement_id"])
+  const receiptId = readUuidField(data, ["receipt_id"])
+
+  switch (type) {
+    case "ranking_published":
+      return examId
+        ? {
+            label: "View Ranking",
+            href: `/progress/rankings/${encodeURIComponent(examId)}`,
+            secondaryLabel: "View Result",
+            secondaryHref: `/exams/results/${encodeURIComponent(examId)}`,
+          }
+        : { label: "View Rankings", href: "/progress/rankings" }
+    case "reward_updated":
+      return { label: "View Rewards", href: "/progress/rewards" }
+    case "student_achievement_verified":
+      return achievementId
+        ? {
+            label: "View Achievement",
+            href: `/progress/achievements/${encodeURIComponent(achievementId)}`,
+          }
+        : { label: "View Achievements", href: "/progress/rewards?tab=achievements" }
+    case "results_published":
+      return examId
+        ? {
+            label: "View Result",
+            href: `/exams/results/${encodeURIComponent(examId)}`,
+          }
+        : { label: "View Results", href: "/exams/results" }
+    case "practice_test_available":
+      return examId
+        ? {
+            label: "Open Practice Test",
+            href: `/exams/practice/${encodeURIComponent(examId)}`,
+          }
+        : { label: "Practice Tests", href: "/exams/practice" }
+    case "exam_scheduled":
+    case "online_exam_published":
+    case "exam_schedule_changed":
+    case "exam_cancelled":
+      return examId
+        ? {
+            label: "View Examination",
+            href: `/exams/${encodeURIComponent(examId)}`,
+          }
+        : { label: "My Examinations", href: "/exams" }
+    case "assignment_published":
+    case "assignment_deadline_changed":
+    case "assignment_evaluated":
+      return assignmentId
+        ? {
+            label:
+              type === "assignment_evaluated"
+                ? "View Feedback"
+                : "View Assignment",
+            href: `/learn/assignments/${encodeURIComponent(assignmentId)}`,
+          }
+        : { label: "View Assignments", href: "/learn/assignments" }
+    case "academic_material_published":
+      return materialId
+        ? {
+            label: "Open Material",
+            href: `/learn/materials/${encodeURIComponent(materialId)}`,
+          }
+        : { label: "Academic Materials", href: "/learn/materials" }
+    case "lecture_cancelled":
+    case "lecture_rescheduled":
+      return { label: "View Schedule", href: "/learn/schedule" }
+    case "fee_agreement_available":
+      return agreementId
+        ? {
+            label: "View Agreement",
+            href: `/fees/agreements/${encodeURIComponent(agreementId)}`,
+          }
+        : { label: "View Fees", href: "/fees" }
+    case "installment_due_date_changed":
+      return { label: "View Installments", href: "/fees/installments" }
+    case "payment_confirmed":
+      return { label: "View Payments", href: "/fees/payments" }
+    case "receipt_available":
+      return receiptId
+        ? {
+            label: "View Receipt",
+            href: `/fees/receipts/${encodeURIComponent(receiptId)}`,
+          }
+        : { label: "View Receipts", href: "/fees/receipts" }
+    case "fee_adjustment_applied":
+    case "fee_refund_processed":
+      return { label: "View Adjustments", href: "/fees/adjustments" }
+    default:
+      return null
+  }
+}
+
+function localDayKey(iso: string, timeZone: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ""
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: resolveSafeTimeZone(timeZone),
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date)
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ""
+  return `${get("year")}-${get("month")}-${get("day")}`
+}
+
+export function groupNotificationsByDate(
+  items: StudentNotification[],
+  timeZone: string
+): NotificationDateGroup[] {
+  const tz = resolveSafeTimeZone(timeZone)
+  const now = new Date()
+  const todayKey = localDayKey(now.toISOString(), tz)
+  const yesterdayKey = localDayKey(
+    new Date(now.getTime() - 86_400_000).toISOString(),
+    tz
+  )
+
+  const today: StudentNotification[] = []
+  const yesterday: StudentNotification[] = []
+  const earlier: StudentNotification[] = []
+
+  for (const item of items) {
+    const key = localDayKey(item.created_at, tz)
+    if (key === todayKey) today.push(item)
+    else if (key === yesterdayKey) yesterday.push(item)
+    else earlier.push(item)
+  }
+
+  const groups: NotificationDateGroup[] = []
+  if (today.length) groups.push({ label: "Today", items: today })
+  if (yesterday.length) groups.push({ label: "Yesterday", items: yesterday })
+  if (earlier.length) groups.push({ label: "Earlier", items: earlier })
+  return groups
+}
+
+export function formatNotificationShortTime(
+  iso: string,
+  timeZone: string
+): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ""
+  const tz = resolveSafeTimeZone(timeZone)
+  const now = new Date()
+  const todayKey = localDayKey(now.toISOString(), tz)
+  const yesterdayKey = localDayKey(
+    new Date(now.getTime() - 86_400_000).toISOString(),
+    tz
+  )
+  const itemKey = localDayKey(iso, tz)
+  const timeStr = new Intl.DateTimeFormat("en-IN", {
+    timeZone: tz,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  })
+    .format(date)
+    .replace(/\bam\b/i, "AM")
+    .replace(/\bpm\b/i, "PM")
+
+  if (itemKey === todayKey) return timeStr
+  if (itemKey === yesterdayKey) return `Yesterday, ${timeStr}`
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: tz,
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  })
+    .format(date)
+    .replace(/\bam\b/i, "AM")
+    .replace(/\bpm\b/i, "PM")
+}

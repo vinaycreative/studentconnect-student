@@ -223,6 +223,8 @@ export function SidebarNav({
   const isProgressGroupActive =
     pathname === "/progress" || pathname.startsWith("/progress/")
   const isFeesActive = pathname === "/fees" || pathname.startsWith("/fees/")
+  const isNotificationsActive =
+    pathname === "/notifications" || pathname.startsWith("/notifications/")
   const isProfileActive =
     pathname === "/profile" || pathname.startsWith("/profile/")
 
@@ -626,18 +628,29 @@ export function SidebarNav({
           </p>
 
           <Link
-            href="/home#notifications"
-            className="flex min-h-10 items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-sm font-medium text-foreground/85 transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
+            href="/notifications"
+            aria-current={isNotificationsActive ? "page" : undefined}
+            className={cn(
+              "flex min-h-10 items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+              isNotificationsActive
+                ? "bg-primary-soft font-semibold text-primary-soft-foreground"
+                : "text-foreground/85 hover:bg-muted hover:text-foreground"
+            )}
           >
             <span className="flex min-w-0 items-center gap-2.5">
               <BellIcon
-                className="size-4 shrink-0 text-muted-foreground"
+                className={cn(
+                  "size-4 shrink-0",
+                  isNotificationsActive
+                    ? "text-primary"
+                    : "text-muted-foreground"
+                )}
                 aria-hidden="true"
               />
               <span className="truncate">Notifications</span>
             </span>
             {unreadNotificationCount > 0 ? (
-              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-info px-1.5 py-0.5 text-[10px] font-bold leading-none text-info-foreground tabular-nums">
+              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground tabular-nums">
                 {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
               </span>
             ) : null}
