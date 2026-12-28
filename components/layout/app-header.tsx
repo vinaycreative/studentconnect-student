@@ -22,6 +22,8 @@ type AppHeaderProps = {
   switchingInstituteId: string | null
   isLoggingOut: boolean
   unreadNotificationCount?: number
+  unreadNotificationCountLoading?: boolean
+  unreadNotificationCountError?: boolean
   onSwitchInstitute: (instituteId: string) => void
   onViewAllInstitutes: () => void
   onLogout: () => void
@@ -52,7 +54,9 @@ export function AppHeader({
   isTransitioning,
   switchingInstituteId,
   isLoggingOut,
-  unreadNotificationCount = 0,
+  unreadNotificationCount,
+  unreadNotificationCountLoading = false,
+  unreadNotificationCountError = false,
   onSwitchInstitute,
   onViewAllInstitutes,
   onLogout,
@@ -97,6 +101,8 @@ export function AppHeader({
             instituteId={institute.id}
             timeZone={institute.timezone}
             unreadCount={unreadNotificationCount}
+            unreadCountLoading={unreadNotificationCountLoading}
+            unreadCountError={unreadNotificationCountError}
           />
 
           <div className="lg:hidden">

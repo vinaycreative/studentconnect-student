@@ -162,7 +162,9 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
       Boolean(context) &&
       !isExamAttemptRoute
   )
-  const unreadNotificationCount = unreadCountQuery.data?.unread_count ?? 0
+  const unreadNotificationCount = unreadCountQuery.data?.unread_count
+  const unreadNotificationCountLoading = unreadCountQuery.isLoading
+  const unreadNotificationCountError = unreadCountQuery.isError
 
   const handleViewAllInstitutes = React.useCallback(() => {
     clearInstituteSelection({ skipAutoSelectOnce: true })
@@ -338,7 +340,7 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
         isTransitioning={isTransitioning}
         switchingInstituteId={switchingInstituteId}
         isLoggingOut={logoutMutation.isPending}
-        unreadNotificationCount={unreadNotificationCount}
+        unreadNotificationCount={unreadNotificationCount ?? 0}
         hasEntitlement={hasEntitlement}
         onSwitchInstitute={(id) => void handleSwitchInstitute(id)}
         onViewAllInstitutes={handleViewAllInstitutes}
@@ -355,6 +357,8 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
           switchingInstituteId={switchingInstituteId}
           isLoggingOut={logoutMutation.isPending}
           unreadNotificationCount={unreadNotificationCount}
+          unreadNotificationCountLoading={unreadNotificationCountLoading}
+          unreadNotificationCountError={unreadNotificationCountError}
           onSwitchInstitute={(id) => void handleSwitchInstitute(id)}
           onViewAllInstitutes={handleViewAllInstitutes}
           onLogout={() => void handleLogout()}

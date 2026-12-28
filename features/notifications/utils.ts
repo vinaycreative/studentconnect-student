@@ -57,6 +57,30 @@ export const SUPPORTED_NOTIFICATION_TYPES: ReadonlyArray<NotificationCategoryOpt
   { value: "fee_refund_processed", label: "Refund Processed", entitlement: "fees.enabled" },
 ]
 
+export function formatUnreadCountBadge(count: number | null | undefined): string | null {
+  if (typeof count !== "number" || !Number.isFinite(count) || count <= 0) {
+    return null
+  }
+  return count > 99 ? "99+" : String(Math.floor(count))
+}
+
+export function getNotificationBellAriaLabel(
+  unreadCount: number | null | undefined,
+  options?: { isLoading?: boolean; isError?: boolean }
+): string {
+  if (options?.isError) {
+    return "Notifications (unread count unavailable)"
+  }
+  if (options?.isLoading) {
+    return "Notifications (loading unread count)"
+  }
+  const badge = formatUnreadCountBadge(unreadCount)
+  if (!badge) {
+    return "Notifications"
+  }
+  return `Notifications (${badge} unread)`
+}
+
 export function getNotificationVisualMeta(type: string): {
   label: string
   icon: LucideIcon
@@ -64,6 +88,40 @@ export function getNotificationVisualMeta(type: string): {
   badgeVariant: ExamBadgeVariant
 } {
   switch (type) {
+    case "admission_confirmed":
+    case "batch_assignment_changed":
+      return {
+        label:
+          type === "admission_confirmed" ? "Admission" : "Batch Update",
+        icon: LayersIcon,
+        tileClass: "bg-info-soft text-info-soft-foreground",
+        badgeVariant: "info",
+      }
+    case "absence_finalized":
+    case "attendance_corrected":
+      return {
+        label: "Attendance",
+        icon: CalendarCheck2Icon,
+        tileClass:
+          type === "absence_finalized"
+            ? "bg-warning-soft text-warning-soft-foreground"
+            : "bg-info-soft text-info-soft-foreground",
+        badgeVariant: type === "absence_finalized" ? "warning" : "info",
+      }
+    case "holiday_changed":
+      return {
+        label: "Holiday",
+        icon: CalendarIcon,
+        tileClass: "bg-info-soft text-info-soft-foreground",
+        badgeVariant: "info",
+      }
+    case "announcement_published":
+      return {
+        label: "Announcement",
+        icon: BellIcon,
+        tileClass: "bg-primary-soft text-primary",
+        badgeVariant: "default",
+      }
     case "ranking_published":
       return {
         label: "Ranking",
@@ -86,14 +144,16 @@ export function getNotificationVisualMeta(type: string): {
         badgeVariant: "success",
       }
     case "results_published":
+    case "results_corrected":
       return {
-        label: "Results",
+        label: type === "results_corrected" ? "Result Updated" : "Results",
         icon: ClipboardCheckIcon,
         tileClass: "bg-success-soft text-success-soft-foreground",
         badgeVariant: "success",
       }
     case "assignment_published":
     case "assignment_deadline_changed":
+    case "assignment_approaching":
     case "assignment_evaluated":
       return {
         label:
@@ -101,7 +161,9 @@ export function getNotificationVisualMeta(type: string): {
             ? "Assignment Evaluated"
             : type === "assignment_deadline_changed"
               ? "Deadline Update"
-              : "Assignment",
+              : type === "assignment_approaching"
+                ? "Assignment Due"
+                : "Assignment",
         icon: FileTextIcon,
         tileClass: "bg-purple-soft text-purple-soft-foreground",
         badgeVariant: "default",
@@ -125,6 +187,7 @@ export function getNotificationVisualMeta(type: string): {
         badgeVariant: type === "lecture_cancelled" ? "error" : "info",
       }
     case "exam_scheduled":
+    case "exam_approaching":
     case "online_exam_published":
     case "exam_schedule_changed":
     case "exam_cancelled":
@@ -134,7 +197,9 @@ export function getNotificationVisualMeta(type: string): {
             ? "Exam Cancelled"
             : type === "online_exam_published"
               ? "Online Exam"
-              : "Examination",
+              : type === "exam_approaching"
+                ? "Exam Reminder"
+                : "Examination",
         icon: CalendarIcon,
         tileClass:
           type === "exam_cancelled"
@@ -151,6 +216,7 @@ export function getNotificationVisualMeta(type: string): {
       }
     case "fee_agreement_available":
     case "installment_due_date_changed":
+    case "installment_reminder_due":
     case "payment_confirmed":
     case "receipt_available":
     case "fee_adjustment_applied":
@@ -161,7 +227,9 @@ export function getNotificationVisualMeta(type: string): {
             ? "Receipt"
             : type === "payment_confirmed"
               ? "Payment"
-              : "Fees",
+              : type === "installment_reminder_due"
+                ? "Installment Due"
+                : "Fees",
         icon: type === "receipt_available" ? ReceiptIcon : WalletIcon,
         tileClass:
           type === "payment_confirmed"
