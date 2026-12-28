@@ -119,3 +119,11 @@ Implemented in `features/notifications/`:
 - **Consistent row metadata:** `NotificationCenterView` displays `category · relative time` above the contextual action link (`View fees →`, `View assignment →`, `View result →`, `Read announcement →`).
 - **Unavailable states:** `AnnouncementDetailView` provides both `View all announcements` and `Back to notifications` on `404`/`403`.
 - **Verification:** Covered by `features/notifications/contextual-navigation.test.ts` verifying every supported `notification_type` resolves to an internal `/` route and unknown events return `null`.
+
+## COM-SP-10 — Final Student Portal Communication Verification
+
+- **Automated tests:** 9 test files, 21 suites, **54 / 54 passed** (`features/notifications/*.test.ts`).
+- **Live unauthenticated route guards:** Verified `401` across all 12 student communication endpoints on `http://localhost:4000`.
+- **Static & security audit:** Zero `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `console.log`, `TODO`/`FIXME`, or direct `axios` calls in production code.
+- **Lint / Typecheck / Build:** `eslint` (0 errors), `tsc --noEmit` (0 errors), `next build` (57/57 static pages).
+- **Pending live authenticated QA (outside this environment):** Browser E2E workflows A–E with controlled test student/CRM accounts (multi-institute switching, announcement audience snapshot visibility/exclusion, automatic reminder scheduler outputs, preference persistence & delivery suppression, `> 99` unread badge overflow, cross-student isolation).
