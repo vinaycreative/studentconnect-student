@@ -1,18 +1,32 @@
 export {
+  getCommunicationConsentStatus,
+  getCommunicationPreferences,
+  getEffectiveCommunicationPreferences,
   getNotificationUnreadCount,
+  getStudentAnnouncementAttachmentUrl,
+  getStudentAnnouncementDetail,
+  getStudentAnnouncements,
   getStudentNotifications,
   markAllNotificationsAsRead,
   markNotificationAsRead,
   markSelectedNotificationsAsRead,
+  updateCommunicationPreferences,
 } from "@/features/notifications/api"
 export { NotificationBellMenu } from "@/features/notifications/components/notification-bell-menu"
 export { NotificationCenterView } from "@/features/notifications/components/notification-center-view"
 export {
+  useCommunicationConsentStatus,
+  useCommunicationPreferences,
+  useEffectiveCommunicationPreferences,
   useMarkAllReadMutation,
   useMarkNotificationReadMutation,
   useMarkSelectedReadMutation,
   useNotificationUnreadCount,
+  useStudentAnnouncementAttachmentUrlMutation,
+  useStudentAnnouncementDetail,
+  useStudentAnnouncements,
   useStudentNotifications,
+  useUpdateCommunicationPreferencesMutation,
 } from "@/features/notifications/hooks/use-notifications"
 export { notificationsQueryKeys } from "@/features/notifications/query-keys"
 export type * from "@/features/notifications/types"

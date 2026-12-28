@@ -1,25 +1,60 @@
-# SP-17 — Student Notifications
+# SP-17 / COM-SP-01 — Student Notifications & Communication API Foundation
 
-**Status:** Implemented (Connected to SP-BE-19 student notification APIs)
+**Status:** Implemented (Connected to SP-BE-19 / COM-BE-39 student communication APIs)
 **Builds on:** SP-02 (`docs/features/student-auth-institute-context.md`), SP-03 (`docs/features/application-shell-navigation.md`), SP-04 (`docs/features/student-dashboard.md`)
 **API Contract Source:** [`docs/api/student-notifications.md`](../api/student-notifications.md)
 
 ## Overview
 
-Implements the centralized student Notification Center (`/notifications`), live header notification bell dropdown (`NotificationBellMenu`), sidebar unread badge synchronization, and dashboard notification integration using actual SP-BE-19 endpoints.
+Implements the centralized student Notification Center (`/notifications`), live header notification bell dropdown (`NotificationBellMenu`), sidebar unread badge synchronization, dashboard notification integration, and the **COM-SP-01** student communication API foundation (notifications, announcements, personal preferences, effective channel availability, and read-only consent status).
 
 ## API Endpoints Integrated
 
-- `GET /v1/student/notifications` (`institute_id`, `category`, `read_status`, `limit`, `offset`)
-- `GET /v1/student/notifications/unread-count` (`institute_id`)
+### Notifications (identity-wide, optional `institute_id`)
+
+- `GET /v1/student/notifications` (`institute_id`, `category`, `read_status`, `unread_only`, `limit`, `offset`)
+- `GET /v1/student/notifications/unread-count` (`institute_id`, `category`)
 - `PATCH /v1/student/notifications/:notificationId/read` (`institute_id`)
 - `POST /v1/student/notifications/read` (`{ notification_ids, institute_id }`)
 - `POST /v1/student/notifications/read-all` (`institute_id`)
 
-## Key Details
+### Announcements (institute-scoped)
 
-- All mutations pass the selected `institute_id` so mark-as-read / mark-all-as-read operations never affect unrelated institutes.
-- Mutation success invalidates both `notificationsQueryKeys.root(authId, instituteId)` and `dashboardQueryKeys.notifications` / `notificationUnreadCount` so header, sidebar, dashboard, and notification center stay synchronized.
-- Categories displayed in filters are strictly scoped to the backend's 21 emitted `notification_type` values and filtered by active institute entitlements (`academic.enabled`, `fees.enabled`).
+- `GET /v1/student/institutes/:instituteId/announcements` (`limit`, `offset`)
+- `GET /v1/student/institutes/:instituteId/announcements/:announcementId`
+- `GET /v1/student/institutes/:instituteId/announcements/:announcementId/attachments/:fileId` (returns 60s signed URL)
+
+### Personal Communication Preferences & Consent (institute-scoped)
+
+- `GET /v1/student/institutes/:instituteId/communication-preferences`
+- `PATCH /v1/student/institutes/:instituteId/communication-preferences` (strict partial `{ channels?, categories? }`, at least one flag required)
+- `GET /v1/student/institutes/:instituteId/communication-preferences/effective?category=...`
+- `GET /v1/student/institutes/:instituteId/communication-consent?channel=...&category=...` (read-only hashed `contact_ref`)
+
+## Queries, Mutations & Cache Synchronization
+
+Implemented in `features/notifications/`:
+
+- `api.ts` — Zod-validated API functions reusing `lib/http.ts` (`instituteScoped: false` for identity-wide notification routes; automatic `instituteScoped: true` epoch/abort guards for `/student/institutes/:instituteId/...` routes).
+- `schema.ts` / `types.ts` — Request, response, enum, and pagination schemas/types for notifications, announcements, preferences, effective availability, and consent status.
+- `query-keys.ts` — Nested under `["student", "institute-scoped", authId, instituteId]` with isolated sibling subtrees (`notifications`, `announcements`, `communication-preferences`, `communication-consent`) so logout (`queryClient.clear()`) and institute switching (`purgeInstituteScopedQueries`) immediately purge cached data without cross-subtree over-invalidation.
+- `hooks/use-notifications.ts` — TanStack Query hooks and mutations:
+  - Notifications: `useStudentNotifications`, `useNotificationUnreadCount`, `useMarkNotificationReadMutation`, `useMarkSelectedReadMutation`, `useMarkAllReadMutation`.
+  - Announcements: `useStudentAnnouncements`, `useStudentAnnouncementDetail`, `useStudentAnnouncementAttachmentUrlMutation`.
+  - Preferences & consent: `useCommunicationPreferences`, `useUpdateCommunicationPreferencesMutation`, `useEffectiveCommunicationPreferences`, `useCommunicationConsentStatus` (`staleTime: 0`, `gcTime: 0` to match backend `Cache-Control: no-store`).
+- Cache sync:
+  - Notification read mutations invalidate `notificationsQueryKeys.root(authId, instituteId)` and `dashboardQueryKeys.notifications` / `notificationUnreadCount` without refetching announcements or preferences.
+  - `useUpdateCommunicationPreferencesMutation` updates `notificationsQueryKeys.preferences(authId, instituteId)` with the server response and invalidates `notificationsQueryKeys.effectivePreferencesRoot(authId, instituteId)`.
+
+## Key Details & Limitations
+
+- All notification mutations pass the selected `institute_id` so mark-as-read / mark-all-as-read operations never affect unrelated institutes.
+- Categories displayed in filters are strictly scoped to the backend's emitted `notification_type` values and filtered by active institute entitlements (`academic.enabled`, `fees.enabled`).
 - Resource links resolve strictly to internal Student Portal routes using validated UUIDs from `action_data` (zero arbitrary external redirects).
-- No WebSocket infrastructure, push/email/SMS delivery, or backend modifications were introduced.
+- **Backend gaps / unsupported contracts (intentionally omitted):**
+  - No separate notification detail endpoint (`GET /v1/student/notifications/:id`).
+  - No announcement read/acknowledgement endpoint or non-pagination announcement filters.
+  - No student self-service consent write endpoint (requires staff actor + verified evidence).
+  - External channels (`email`, `sms`, `whatsapp`) remain unavailable while backend COM-BE-37 activation gates remain closed.
+- No new polling, WebSocket infrastructure, push/email/SMS delivery, UI components, or backend modifications were introduced in COM-SP-01.
+- Note: Existing SP-17 `useNotificationUnreadCount` retains its existing `refetchInterval: 60_000`.
