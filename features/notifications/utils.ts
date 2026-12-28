@@ -3,9 +3,12 @@ import {
   BellIcon,
   BookOpenIcon,
   CalendarCheck2Icon,
+  CalendarClockIcon,
   CalendarIcon,
+  CalendarX2Icon,
   CheckCircle2Icon,
   ClipboardCheckIcon,
+  ClockIcon,
   FileTextIcon,
   GiftIcon,
   LayersIcon,
@@ -41,8 +44,12 @@ export const SUPPORTED_NOTIFICATION_TYPES: ReadonlyArray<NotificationCategoryOpt
   { value: "announcement_published", label: "Announcements" },
   { value: "academic_material_published", label: "Academic Material", entitlement: "academic.enabled" },
   { value: "assignment_published", label: "Assignment Published", entitlement: "academic.enabled" },
+  { value: "assignment_approaching", label: "Assignment Reminder", entitlement: "academic.enabled" },
   { value: "assignment_deadline_changed", label: "Assignment Deadline", entitlement: "academic.enabled" },
   { value: "assignment_evaluated", label: "Assignment Evaluated", entitlement: "academic.enabled" },
+  { value: "absence_finalized", label: "Absence Finalized", entitlement: "academic.enabled" },
+  { value: "attendance_corrected", label: "Attendance Updated", entitlement: "academic.enabled" },
+  { value: "holiday_changed", label: "Holiday Update", entitlement: "academic.enabled" },
   { value: "lecture_cancelled", label: "Lecture Cancelled", entitlement: "academic.enabled" },
   { value: "lecture_rescheduled", label: "Lecture Rescheduled", entitlement: "academic.enabled" },
   { value: "exam_scheduled", label: "Exam Scheduled", entitlement: "academic.enabled" },
@@ -175,9 +182,12 @@ export function getNotificationVisualMeta(type: string): {
               : type === "assignment_approaching"
                 ? "Assignment Due"
                 : "Assignment",
-        icon: FileTextIcon,
-        tileClass: "bg-purple-soft text-purple-soft-foreground",
-        badgeVariant: "default",
+        icon: type === "assignment_approaching" ? ClockIcon : FileTextIcon,
+        tileClass:
+          type === "assignment_approaching"
+            ? "bg-warning-soft text-warning-soft-foreground"
+            : "bg-purple-soft text-purple-soft-foreground",
+        badgeVariant: type === "assignment_approaching" ? "warning" : "default",
       }
     case "academic_material_published":
       return {
@@ -190,11 +200,12 @@ export function getNotificationVisualMeta(type: string): {
     case "lecture_rescheduled":
       return {
         label: type === "lecture_cancelled" ? "Lecture Cancelled" : "Lecture Update",
-        icon: CalendarCheck2Icon,
+        icon:
+          type === "lecture_cancelled" ? CalendarX2Icon : CalendarClockIcon,
         tileClass:
           type === "lecture_cancelled"
             ? "bg-error-soft text-error-soft-foreground"
-            : "bg-info-soft text-info-soft-foreground",
+            : "bg-teal-soft text-teal-soft-foreground",
         badgeVariant: type === "lecture_cancelled" ? "error" : "info",
       }
     case "exam_scheduled":
@@ -304,8 +315,18 @@ export function resolveNotificationActionLink(
   const data = notification.action_data
 
   const examId = readUuidField(data, ["exam_id"])
-  const assignmentId = readUuidField(data, ["assignment_id"])
-  const materialId = readUuidField(data, ["material_id"])
+  const assignmentId =
+    readUuidField(data, ["assignment_id"]) ??
+    (data?.resource_type === "assignment" ||
+    data?.resource_type === "academic_assignment"
+      ? readUuidField(data, ["resource_id"])
+      : null)
+  const materialId =
+    readUuidField(data, ["material_id"]) ??
+    (data?.resource_type === "academic_material" ||
+    data?.resource_type === "material"
+      ? readUuidField(data, ["resource_id"])
+      : null)
   const achievementId = readUuidField(data, ["achievement_id"])
   const courseId =
     readUuidField(data, ["course_id"]) ??
@@ -404,26 +425,31 @@ export function resolveNotificationActionLink(
         : { label: "My Examinations", href: "/exams" }
     case "assignment_published":
     case "assignment_deadline_changed":
+    case "assignment_approaching":
     case "assignment_evaluated":
       return assignmentId
         ? {
             label:
               type === "assignment_evaluated"
-                ? "View Feedback"
-                : "View Assignment",
+                ? "View feedback"
+                : "View assignment",
             href: `/learn/assignments/${encodeURIComponent(assignmentId)}`,
           }
-        : { label: "View Assignments", href: "/learn/assignments" }
+        : { label: "View assignment", href: "/learn/assignments" }
     case "academic_material_published":
       return materialId
         ? {
-            label: "Open Material",
+            label: "Open material",
             href: `/learn/materials/${encodeURIComponent(materialId)}`,
           }
-        : { label: "Academic Materials", href: "/learn/materials" }
+        : { label: "View materials", href: "/learn/materials" }
+    case "absence_finalized":
+    case "attendance_corrected":
+      return { label: "View attendance", href: "/learn/attendance" }
+    case "holiday_changed":
     case "lecture_cancelled":
     case "lecture_rescheduled":
-      return { label: "View Schedule", href: "/learn/schedule" }
+      return { label: "View timetable", href: "/learn/schedule" }
     case "fee_agreement_available":
       return agreementId
         ? {

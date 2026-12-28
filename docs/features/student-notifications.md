@@ -74,3 +74,18 @@ Implemented in `features/notifications/`:
   - `fee_adjustment_applied` (`fees.adjustment_applied`) / `fee_refund_processed` (`fees.refund_processed`) → `WalletIcon`, links to `/fees/adjustments`.
 - **Notification Center inline action links:** Displays safe contextual links (`View fees →`, `View receipt →`, `View course →`, `Read announcement →`, etc.) directly beneath each row's timestamp using validated UUIDs from `action_data` (never parses message text).
 - **Data consistency:** No frontend fee calculations, reminder timers, or payment mutations exist in notifications; destination pages always load current authoritative data from their respective APIs.
+
+## COM-SP-06 — Academic & Assignment Communication Integration
+
+- **Timetable & lecture events:**
+  - `lecture_rescheduled` (`academic.lecture_rescheduled`) → `CalendarClockIcon` (teal), links to `/learn/schedule` (`View timetable →`).
+  - `lecture_cancelled` (`academic.lecture_cancelled`) → `CalendarX2Icon` (error), links to `/learn/schedule` (`View timetable →`).
+  - `holiday_changed` (`academic.holiday_changed`) → `CalendarIcon`, links to `/learn/schedule` (`View timetable →`).
+  - `academic.lecture_published` is registered in backend outbox without a student notification policy/handler (unsupported).
+- **Attendance events:**
+  - `absence_finalized` (`attendance.absence_finalized`) / `attendance_corrected` (`attendance.corrected`) → `CalendarCheck2Icon`, links to `/learn/attendance` (`View attendance →`).
+- **Assignment & material events:**
+  - `assignment_published` (`academic.assignment_published`) / `assignment_deadline_changed` (`academic.assignment_deadline_changed`) → `FileTextIcon`, links to `/learn/assignments/:assignmentId` or `/learn/assignments` (`View assignment →`).
+  - `assignment_approaching` (`academic.assignment_approaching`, scheduled) → `ClockIcon` (warning), links to `/learn/assignments/:assignmentId` or `/learn/assignments` (`View assignment →`).
+  - `assignment_evaluated` (`academic.assignment_evaluated`) → `FileTextIcon`, links to `/learn/assignments/:assignmentId` or `/learn/assignments` (`View feedback →`).
+  - `academic_material_published` (`academic.material_published`) → `BookOpenIcon`, links to `/learn/materials/:materialId` or `/learn/materials` (`Open material →`).
