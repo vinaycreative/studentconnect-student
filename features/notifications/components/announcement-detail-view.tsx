@@ -160,6 +160,12 @@ function AnnouncementDetailContent({
             >
               View all announcements
             </Link>
+            <Link
+              href="/notifications"
+              className="rounded-sm text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/40"
+            >
+              Back to notifications
+            </Link>
           </div>
         ) : (
           <DashboardSectionError

@@ -549,11 +549,10 @@ function NotificationCenterContent({
                             {item.message}
                           </p>
 
-                          {relativeTime ? (
-                            <p className="text-xs text-muted-foreground/90 tabular-nums">
-                              {relativeTime}
-                            </p>
-                          ) : null}
+                          <p className="text-xs text-muted-foreground/90 tabular-nums">
+                            {meta.label}
+                            {relativeTime ? ` · ${relativeTime}` : ""}
+                          </p>
 
                           {action ? (
                             <span className="inline-flex items-center gap-1 pt-0.5 text-sm font-medium text-primary">

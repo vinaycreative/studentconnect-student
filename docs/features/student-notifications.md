@@ -111,3 +111,11 @@ Implemented in `features/notifications/`:
 - **Unset semantics:** Unset personal flags do not suppress delivery (explicit `false` suppresses).
 - **Effective availability:** Displays live backend `GET .../communication-preferences/effective` status (`Available`, `Deferred by quiet hours`, `Unavailable (institute/platform gate)`, `Consent required`) separately from personal toggles.
 - **Update behavior:** Explicit `Save changes` / `Cancel` workflow sending only modified keys via `PATCH .../communication-preferences`; never mutates notification history, unread count, or published announcements.
+
+## COM-SP-09 — Contextual Navigation & Communication UX Verification
+
+- **Unified resolution:** Both `NotificationBellMenu` and `NotificationCenterView` share `resolveNotificationActionLink`, `getNotificationVisualMeta`, and COM-SP-01 mutation/cache hooks.
+- **Added resource-id support:** `student_achievement_verified` (`resource_type: "achievement" | "student_achievement"`) and `practice_test_available` (`practice_test_id` / `resource_type: "practice_test"`).
+- **Consistent row metadata:** `NotificationCenterView` displays `category · relative time` above the contextual action link (`View fees →`, `View assignment →`, `View result →`, `Read announcement →`).
+- **Unavailable states:** `AnnouncementDetailView` provides both `View all announcements` and `Back to notifications` on `404`/`403`.
+- **Verification:** Covered by `features/notifications/contextual-navigation.test.ts` verifying every supported `notification_type` resolves to an internal `/` route and unknown events return `null`.

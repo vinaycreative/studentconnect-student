@@ -351,7 +351,17 @@ export function resolveNotificationActionLink(
     data?.resource_type === "material"
       ? readUuidField(data, ["resource_id"])
       : null)
-  const achievementId = readUuidField(data, ["achievement_id"])
+  const achievementId =
+    readUuidField(data, ["achievement_id"]) ??
+    (data?.resource_type === "achievement" ||
+    data?.resource_type === "student_achievement"
+      ? readUuidField(data, ["resource_id"])
+      : null)
+  const practiceTestId =
+    readUuidField(data, ["practice_test_id", "exam_id"]) ??
+    (data?.resource_type === "practice_test"
+      ? readUuidField(data, ["resource_id"])
+      : null)
   const courseId =
     readUuidField(data, ["course_id"]) ??
     (data?.resource_type === "course"
@@ -408,21 +418,21 @@ export function resolveNotificationActionLink(
     case "ranking_published":
       return examId
         ? {
-            label: "View Ranking",
+            label: "View ranking",
             href: `/progress/rankings/${encodeURIComponent(examId)}`,
-            secondaryLabel: "View Result",
+            secondaryLabel: "View result",
             secondaryHref: `/exams/results/${encodeURIComponent(examId)}`,
           }
-        : { label: "View Rankings", href: "/progress/rankings" }
+        : { label: "View rankings", href: "/progress/rankings" }
     case "reward_updated":
-      return { label: "View Rewards", href: "/progress/rewards" }
+      return { label: "View rewards", href: "/progress/rewards" }
     case "student_achievement_verified":
       return achievementId
         ? {
-            label: "View Achievement",
+            label: "View achievement",
             href: `/progress/achievements/${encodeURIComponent(achievementId)}`,
           }
-        : { label: "View Achievements", href: "/progress/rewards?tab=achievements" }
+        : { label: "View achievements", href: "/progress/rewards?tab=achievements" }
     case "results_published":
     case "results_corrected":
       return examId
@@ -432,10 +442,10 @@ export function resolveNotificationActionLink(
           }
         : { label: "View results", href: "/exams/results" }
     case "practice_test_available":
-      return examId
+      return practiceTestId
         ? {
             label: "Open practice test",
-            href: `/exams/practice/${encodeURIComponent(examId)}`,
+            href: `/exams/practice/${encodeURIComponent(practiceTestId)}`,
           }
         : { label: "Practice tests", href: "/exams/practice" }
     case "exam_scheduled":
