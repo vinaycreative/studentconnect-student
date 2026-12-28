@@ -89,3 +89,17 @@ Implemented in `features/notifications/`:
   - `assignment_approaching` (`academic.assignment_approaching`, scheduled) → `ClockIcon` (warning), links to `/learn/assignments/:assignmentId` or `/learn/assignments` (`View assignment →`).
   - `assignment_evaluated` (`academic.assignment_evaluated`) → `FileTextIcon`, links to `/learn/assignments/:assignmentId` or `/learn/assignments` (`View feedback →`).
   - `academic_material_published` (`academic.material_published`) → `BookOpenIcon`, links to `/learn/materials/:materialId` or `/learn/materials` (`Open material →`).
+
+## COM-SP-07 — Examination & Result Communication Integration
+
+- **Examination events:**
+  - `exam_scheduled` (`exam.scheduled`) / `online_exam_published` → `FileTextIcon`, links to `/exams/:examId` (`View examination →`) or `/exams` (`View examinations →`).
+  - `exam_approaching` (`exam.approaching`, scheduled) → `ClockIcon` (warning), links to `/exams/:examId` (`View examination →`) or `/exams`.
+  - `exam_schedule_changed` (`exam.schedule_changed`) → `CalendarClockIcon` (info), links to `/exams/:examId` (`View examination →`) or `/exams`.
+  - `exam_cancelled` (`exam.cancelled`) → `CalendarX2Icon` (error), links to `/exams/:examId` (`View examination →`) or `/exams`.
+- **Result & recognition events:**
+  - `results_published` (`exam.results_published`) / `results_corrected` (`exam.results_corrected`) → `GraduationCapIcon` (success), links to `/exams/results/:examId` (`View result →`) or `/exams/results` (`View results →`).
+  - `ranking_published` (`ranking.published`) → `TrophyIcon`, links to `/progress/rankings/:examId` or `/progress/rankings`.
+  - `reward_updated` (`reward.status_changed`) → `GiftIcon`, links to `/progress/rewards`.
+  - `student_achievement_verified` → `AwardIcon`, links to `/progress/achievements/:achievementId` or `/progress/rewards?tab=achievements`.
+- **Identifier handling:** Resolves `exam_id` as well as backend `action_data: { resource_type: "academic_exam" | "exam", resource_id }` strictly with UUID validation. Backend remains authoritative for result publication and visibility.

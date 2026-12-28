@@ -4,7 +4,7 @@ import {
   BellIcon,
   BookOpenIcon,
   CalendarCheck2Icon,
-  ClipboardCheckIcon,
+  GraduationCapIcon,
   WalletIcon,
 } from "lucide-react"
 
@@ -67,7 +67,7 @@ describe("getNotificationVisualMeta", () => {
     assert.equal(getNotificationVisualMeta("admission_confirmed").icon, BookOpenIcon)
     assert.equal(getNotificationVisualMeta("absence_finalized").icon, CalendarCheck2Icon)
     assert.equal(getNotificationVisualMeta("installment_reminder_due").icon, WalletIcon)
-    assert.equal(getNotificationVisualMeta("results_corrected").icon, ClipboardCheckIcon)
+    assert.equal(getNotificationVisualMeta("results_corrected").icon, GraduationCapIcon)
     assert.equal(getNotificationVisualMeta("announcement_published").icon, BellIcon)
   })
 

@@ -7,10 +7,10 @@ import {
   CalendarIcon,
   CalendarX2Icon,
   CheckCircle2Icon,
-  ClipboardCheckIcon,
   ClockIcon,
   FileTextIcon,
   GiftIcon,
+  GraduationCapIcon,
   LayersIcon,
   ReceiptIcon,
   ShieldCheckIcon,
@@ -53,11 +53,13 @@ export const SUPPORTED_NOTIFICATION_TYPES: ReadonlyArray<NotificationCategoryOpt
   { value: "lecture_cancelled", label: "Lecture Cancelled", entitlement: "academic.enabled" },
   { value: "lecture_rescheduled", label: "Lecture Rescheduled", entitlement: "academic.enabled" },
   { value: "exam_scheduled", label: "Exam Scheduled", entitlement: "academic.enabled" },
+  { value: "exam_approaching", label: "Exam Reminder", entitlement: "academic.enabled" },
   { value: "online_exam_published", label: "Online Exam Published", entitlement: "academic.enabled" },
   { value: "exam_schedule_changed", label: "Exam Schedule Changed", entitlement: "academic.enabled" },
   { value: "exam_cancelled", label: "Exam Cancelled", entitlement: "academic.enabled" },
   { value: "practice_test_available", label: "Practice Test", entitlement: "academic.enabled" },
   { value: "results_published", label: "Results Published", entitlement: "academic.enabled" },
+  { value: "results_corrected", label: "Result Updated", entitlement: "academic.enabled" },
   { value: "ranking_published", label: "Ranking Published", entitlement: "academic.enabled" },
   { value: "reward_updated", label: "Reward Updated", entitlement: "academic.enabled" },
   { value: "student_achievement_verified", label: "Achievement Verified", entitlement: "academic.enabled" },
@@ -165,7 +167,7 @@ export function getNotificationVisualMeta(type: string): {
     case "results_corrected":
       return {
         label: type === "results_corrected" ? "Result Updated" : "Results",
-        icon: ClipboardCheckIcon,
+        icon: GraduationCapIcon,
         tileClass: "bg-success-soft text-success-soft-foreground",
         badgeVariant: "success",
       }
@@ -221,13 +223,31 @@ export function getNotificationVisualMeta(type: string): {
               ? "Online Exam"
               : type === "exam_approaching"
                 ? "Exam Reminder"
-                : "Examination",
-        icon: CalendarIcon,
+                : type === "exam_schedule_changed"
+                  ? "Exam Rescheduled"
+                  : "Examination",
+        icon:
+          type === "exam_approaching"
+            ? ClockIcon
+            : type === "exam_schedule_changed"
+              ? CalendarClockIcon
+              : type === "exam_cancelled"
+                ? CalendarX2Icon
+                : FileTextIcon,
         tileClass:
+          type === "exam_approaching"
+            ? "bg-warning-soft text-warning-soft-foreground"
+            : type === "exam_cancelled"
+              ? "bg-error-soft text-error-soft-foreground"
+              : type === "exam_schedule_changed"
+                ? "bg-info-soft text-info-soft-foreground"
+                : "bg-surface-subtle text-foreground/80",
+        badgeVariant:
           type === "exam_cancelled"
-            ? "bg-error-soft text-error-soft-foreground"
-            : "bg-info-soft text-info-soft-foreground",
-        badgeVariant: type === "exam_cancelled" ? "error" : "info",
+            ? "error"
+            : type === "exam_approaching"
+              ? "warning"
+              : "info",
       }
     case "practice_test_available":
       return {
@@ -314,7 +334,11 @@ export function resolveNotificationActionLink(
   const type = notification.notification_type
   const data = notification.action_data
 
-  const examId = readUuidField(data, ["exam_id"])
+  const examId =
+    readUuidField(data, ["exam_id"]) ??
+    (data?.resource_type === "academic_exam" || data?.resource_type === "exam"
+      ? readUuidField(data, ["resource_id"])
+      : null)
   const assignmentId =
     readUuidField(data, ["assignment_id"]) ??
     (data?.resource_type === "assignment" ||
@@ -400,29 +424,31 @@ export function resolveNotificationActionLink(
           }
         : { label: "View Achievements", href: "/progress/rewards?tab=achievements" }
     case "results_published":
+    case "results_corrected":
       return examId
         ? {
-            label: "View Result",
+            label: "View result",
             href: `/exams/results/${encodeURIComponent(examId)}`,
           }
-        : { label: "View Results", href: "/exams/results" }
+        : { label: "View results", href: "/exams/results" }
     case "practice_test_available":
       return examId
         ? {
-            label: "Open Practice Test",
+            label: "Open practice test",
             href: `/exams/practice/${encodeURIComponent(examId)}`,
           }
-        : { label: "Practice Tests", href: "/exams/practice" }
+        : { label: "Practice tests", href: "/exams/practice" }
     case "exam_scheduled":
+    case "exam_approaching":
     case "online_exam_published":
     case "exam_schedule_changed":
     case "exam_cancelled":
       return examId
         ? {
-            label: "View Examination",
+            label: "View examination",
             href: `/exams/${encodeURIComponent(examId)}`,
           }
-        : { label: "My Examinations", href: "/exams" }
+        : { label: "View examinations", href: "/exams" }
     case "assignment_published":
     case "assignment_deadline_changed":
     case "assignment_approaching":
