@@ -4,6 +4,7 @@ import {
   BookOpenIcon,
   CalendarCheck2Icon,
   CalendarIcon,
+  CheckCircle2Icon,
   ClipboardCheckIcon,
   FileTextIcon,
   GiftIcon,
@@ -11,6 +12,7 @@ import {
   ReceiptIcon,
   ShieldCheckIcon,
   TrophyIcon,
+  UsersIcon,
   WalletIcon,
   type LucideIcon,
 } from "lucide-react"
@@ -34,6 +36,9 @@ export type NotificationCategoryOption = {
  * Exact notification_type values emitted & filtered by `student-notifications.routes.ts`.
  */
 export const SUPPORTED_NOTIFICATION_TYPES: ReadonlyArray<NotificationCategoryOption> = [
+  { value: "admission_confirmed", label: "Admission Confirmed" },
+  { value: "batch_assignment_changed", label: "Batch Allocation" },
+  { value: "announcement_published", label: "Announcements" },
   { value: "academic_material_published", label: "Academic Material", entitlement: "academic.enabled" },
   { value: "assignment_published", label: "Assignment Published", entitlement: "academic.enabled" },
   { value: "assignment_deadline_changed", label: "Assignment Deadline", entitlement: "academic.enabled" },
@@ -51,6 +56,7 @@ export const SUPPORTED_NOTIFICATION_TYPES: ReadonlyArray<NotificationCategoryOpt
   { value: "student_achievement_verified", label: "Achievement Verified", entitlement: "academic.enabled" },
   { value: "fee_agreement_available", label: "Fee Agreement", entitlement: "fees.enabled" },
   { value: "installment_due_date_changed", label: "Installment Due Date", entitlement: "fees.enabled" },
+  { value: "installment_reminder_due", label: "Fee Reminder", entitlement: "fees.enabled" },
   { value: "payment_confirmed", label: "Payment Confirmed", entitlement: "fees.enabled" },
   { value: "receipt_available", label: "Receipt Available", entitlement: "fees.enabled" },
   { value: "fee_adjustment_applied", label: "Fee Adjustment", entitlement: "fees.enabled" },
@@ -89,13 +95,18 @@ export function getNotificationVisualMeta(type: string): {
 } {
   switch (type) {
     case "admission_confirmed":
-    case "batch_assignment_changed":
       return {
-        label:
-          type === "admission_confirmed" ? "Admission" : "Batch Update",
-        icon: LayersIcon,
+        label: "Admission",
+        icon: BookOpenIcon,
         tileClass: "bg-info-soft text-info-soft-foreground",
         badgeVariant: "info",
+      }
+    case "batch_assignment_changed":
+      return {
+        label: "Batch Update",
+        icon: UsersIcon,
+        tileClass: "bg-surface-subtle text-foreground/80",
+        badgeVariant: "secondary",
       }
     case "absence_finalized":
     case "attendance_corrected":
@@ -228,14 +239,26 @@ export function getNotificationVisualMeta(type: string): {
             : type === "payment_confirmed"
               ? "Payment"
               : type === "installment_reminder_due"
-                ? "Installment Due"
+                ? "Fee Reminder"
                 : "Fees",
-        icon: type === "receipt_available" ? ReceiptIcon : WalletIcon,
+        icon:
+          type === "payment_confirmed"
+            ? CheckCircle2Icon
+            : type === "receipt_available"
+              ? ReceiptIcon
+              : WalletIcon,
         tileClass:
           type === "payment_confirmed"
             ? "bg-success-soft text-success-soft-foreground"
-            : "bg-primary-soft text-primary",
-        badgeVariant: type === "payment_confirmed" ? "success" : "secondary",
+            : type === "installment_reminder_due"
+              ? "bg-warning-soft text-warning-soft-foreground"
+              : "bg-primary-soft text-primary",
+        badgeVariant:
+          type === "payment_confirmed"
+            ? "success"
+            : type === "installment_reminder_due"
+              ? "warning"
+              : "secondary",
       }
     default:
       if (/security|login|password|account/i.test(type)) {
@@ -284,8 +307,26 @@ export function resolveNotificationActionLink(
   const assignmentId = readUuidField(data, ["assignment_id"])
   const materialId = readUuidField(data, ["material_id"])
   const achievementId = readUuidField(data, ["achievement_id"])
-  const agreementId = readUuidField(data, ["agreement_id"])
-  const receiptId = readUuidField(data, ["receipt_id"])
+  const courseId =
+    readUuidField(data, ["course_id"]) ??
+    (data?.resource_type === "course"
+      ? readUuidField(data, ["resource_id"])
+      : null)
+  const batchId =
+    readUuidField(data, ["batch_id"]) ??
+    (data?.resource_type === "batch"
+      ? readUuidField(data, ["resource_id"])
+      : null)
+  const agreementId =
+    readUuidField(data, ["agreement_id", "fee_agreement_id"]) ??
+    (data?.resource_type === "fee_agreement"
+      ? readUuidField(data, ["resource_id"])
+      : null)
+  const receiptId =
+    readUuidField(data, ["receipt_id"]) ??
+    (data?.resource_type === "receipt"
+      ? readUuidField(data, ["resource_id"])
+      : null)
   const announcementId =
     readUuidField(data, ["announcement_id"]) ??
     (data?.resource_type === "announcement"
@@ -293,13 +334,32 @@ export function resolveNotificationActionLink(
       : null)
 
   switch (type) {
+    case "admission_confirmed":
+      return courseId
+        ? {
+            label: "View course",
+            href: `/learn/courses/${encodeURIComponent(courseId)}`,
+          }
+        : { label: "View course", href: "/learn" }
+    case "batch_assignment_changed":
+      return batchId
+        ? {
+            label: "View batch",
+            href: `/learn/batches/${encodeURIComponent(batchId)}`,
+          }
+        : courseId
+          ? {
+              label: "View course",
+              href: `/learn/courses/${encodeURIComponent(courseId)}`,
+            }
+          : { label: "View course", href: "/learn" }
     case "announcement_published":
       return announcementId
         ? {
-            label: "Read Announcement",
+            label: "Read announcement",
             href: `/announcements/${encodeURIComponent(announcementId)}`,
           }
-        : { label: "View Announcements", href: "/announcements" }
+        : { label: "View announcements", href: "/announcements" }
     case "ranking_published":
       return examId
         ? {
@@ -367,24 +427,35 @@ export function resolveNotificationActionLink(
     case "fee_agreement_available":
       return agreementId
         ? {
-            label: "View Agreement",
+            label: "View fees",
             href: `/fees/agreements/${encodeURIComponent(agreementId)}`,
           }
-        : { label: "View Fees", href: "/fees" }
+        : { label: "View fees", href: "/fees" }
     case "installment_due_date_changed":
-      return { label: "View Installments", href: "/fees/installments" }
+    case "installment_reminder_due":
+      return agreementId
+        ? {
+            label: "View fees",
+            href: `/fees/agreements/${encodeURIComponent(agreementId)}`,
+          }
+        : { label: "View fees", href: "/fees/installments" }
     case "payment_confirmed":
-      return { label: "View Payments", href: "/fees/payments" }
+      return receiptId
+        ? {
+            label: "View receipt",
+            href: `/fees/receipts/${encodeURIComponent(receiptId)}`,
+          }
+        : { label: "View payments", href: "/fees/payments" }
     case "receipt_available":
       return receiptId
         ? {
-            label: "View Receipt",
+            label: "View receipt",
             href: `/fees/receipts/${encodeURIComponent(receiptId)}`,
           }
-        : { label: "View Receipts", href: "/fees/receipts" }
+        : { label: "View receipts", href: "/fees/receipts" }
     case "fee_adjustment_applied":
     case "fee_refund_processed":
-      return { label: "View Adjustments", href: "/fees/adjustments" }
+      return { label: "View adjustments", href: "/fees/adjustments" }
     default:
       return null
   }

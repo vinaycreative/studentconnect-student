@@ -54,7 +54,7 @@ describe("announcement notification navigation", () => {
       },
     })
     assert.deepEqual(link, {
-      label: "Read Announcement",
+      label: "Read announcement",
       href: `/announcements/${ANNOUNCEMENT_ID}`,
     })
   })
@@ -65,7 +65,7 @@ describe("announcement notification navigation", () => {
       action_data: { announcement_id: ANNOUNCEMENT_ID },
     })
     assert.deepEqual(link, {
-      label: "Read Announcement",
+      label: "Read announcement",
       href: `/announcements/${ANNOUNCEMENT_ID}`,
     })
   })
@@ -80,7 +80,7 @@ describe("announcement notification navigation", () => {
       },
     })
     assert.deepEqual(link, {
-      label: "View Announcements",
+      label: "View announcements",
       href: "/announcements",
     })
   })

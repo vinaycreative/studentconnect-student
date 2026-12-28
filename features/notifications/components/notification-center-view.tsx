@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import {
+  ArrowRightIcon,
   BellIcon,
   CheckCheckIcon,
   ChevronDownIcon,
@@ -491,6 +492,7 @@ function NotificationCenterContent({
                     item.created_at,
                     timeZone
                   )
+                  const action = resolveNotificationActionLink(item)
 
                   return (
                     <li key={item.id}>
@@ -551,6 +553,16 @@ function NotificationCenterContent({
                             <p className="text-xs text-muted-foreground/90 tabular-nums">
                               {relativeTime}
                             </p>
+                          ) : null}
+
+                          {action ? (
+                            <span className="inline-flex items-center gap-1 pt-0.5 text-sm font-medium text-primary">
+                              <span>{action.label}</span>
+                              <ArrowRightIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                            </span>
                           ) : null}
                         </div>
                       </button>

@@ -1,6 +1,12 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { BellIcon, CalendarCheck2Icon, ClipboardCheckIcon, LayersIcon, WalletIcon } from "lucide-react"
+import {
+  BellIcon,
+  BookOpenIcon,
+  CalendarCheck2Icon,
+  ClipboardCheckIcon,
+  WalletIcon,
+} from "lucide-react"
 
 import {
   formatUnreadCountBadge,
@@ -58,7 +64,7 @@ describe("getNotificationBellAriaLabel", () => {
 
 describe("getNotificationVisualMeta", () => {
   it("maps newly documented COM-SP-01 student event types to appropriate icons", () => {
-    assert.equal(getNotificationVisualMeta("admission_confirmed").icon, LayersIcon)
+    assert.equal(getNotificationVisualMeta("admission_confirmed").icon, BookOpenIcon)
     assert.equal(getNotificationVisualMeta("absence_finalized").icon, CalendarCheck2Icon)
     assert.equal(getNotificationVisualMeta("installment_reminder_due").icon, WalletIcon)
     assert.equal(getNotificationVisualMeta("results_corrected").icon, ClipboardCheckIcon)
@@ -82,7 +88,7 @@ describe("resolveNotificationActionLink", () => {
       },
     })
     assert.deepEqual(result, {
-      label: "View Announcements",
+      label: "View announcements",
       href: "/announcements",
     })
   })

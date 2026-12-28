@@ -58,3 +58,19 @@ Implemented in `features/notifications/`:
   - External channels (`email`, `sms`, `whatsapp`) remain unavailable while backend COM-BE-37 activation gates remain closed.
 - No new polling, WebSocket infrastructure, push/email/SMS delivery, UI components, or backend modifications were introduced in COM-SP-01.
 - Note: Existing SP-17 `useNotificationUnreadCount` retains its existing `refetchInterval: 60_000`.
+
+## COM-SP-05 — Student Lifecycle & Fee Communication Integration
+
+- **Supported student lifecycle notification types:**
+  - `admission_confirmed` (`student.admission_confirmed`) → `BookOpenIcon`, links to `/learn/courses/:courseId` (or `/learn`).
+  - `batch_assignment_changed` (`student.batch_assignment_changed`) → `UsersIcon`, links to `/learn/batches/:batchId` (or `/learn/courses/:courseId` / `/learn`).
+  - Unsupported registered outbox event: `student.enrollment_created` (no backend student notification policy/handler).
+- **Supported financial & reminder notification types:**
+  - `installment_reminder_due` (`fees.installment_reminder_due`, scheduled) → `WalletIcon`, links to `/fees/agreements/:agreementId` (or `/fees/installments`).
+  - `installment_due_date_changed` (`fees.installment_due_date_changed`) → `WalletIcon`, links to `/fees/agreements/:agreementId` (or `/fees/installments`).
+  - `fee_agreement_available` (`fees.agreement_available`) → `WalletIcon`, links to `/fees/agreements/:agreementId` (or `/fees`).
+  - `payment_confirmed` (`fees.payment_confirmed`) → `CheckCircle2Icon`, links to `/fees/receipts/:receiptId` when `receipt_id` is supplied (or `/fees/payments`).
+  - `receipt_available` (`fees.receipt_available`) → `ReceiptIcon`, links to `/fees/receipts/:receiptId` (or `/fees/receipts`).
+  - `fee_adjustment_applied` (`fees.adjustment_applied`) / `fee_refund_processed` (`fees.refund_processed`) → `WalletIcon`, links to `/fees/adjustments`.
+- **Notification Center inline action links:** Displays safe contextual links (`View fees →`, `View receipt →`, `View course →`, `Read announcement →`, etc.) directly beneath each row's timestamp using validated UUIDs from `action_data` (never parses message text).
+- **Data consistency:** No frontend fee calculations, reminder timers, or payment mutations exist in notifications; destination pages always load current authoritative data from their respective APIs.
