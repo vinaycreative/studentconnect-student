@@ -16,6 +16,7 @@ import {
   LayoutGridIcon,
   Loader2Icon,
   LogOutIcon,
+  MegaphoneIcon,
   MonitorIcon,
   MoonIcon,
   MoreVerticalIcon,
@@ -225,6 +226,8 @@ export function SidebarNav({
   const isFeesActive = pathname === "/fees" || pathname.startsWith("/fees/")
   const isNotificationsActive =
     pathname === "/notifications" || pathname.startsWith("/notifications/")
+  const isAnnouncementsActive =
+    pathname === "/announcements" || pathname.startsWith("/announcements/")
   const isProfileActive =
     pathname === "/profile" || pathname.startsWith("/profile/")
 
@@ -654,6 +657,28 @@ export function SidebarNav({
                 {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
               </span>
             ) : null}
+          </Link>
+
+          <Link
+            href="/announcements"
+            aria-current={isAnnouncementsActive ? "page" : undefined}
+            className={cn(
+              "flex min-h-10 items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+              isAnnouncementsActive
+                ? "bg-primary-soft font-semibold text-primary-soft-foreground"
+                : "text-foreground/85 hover:bg-muted hover:text-foreground"
+            )}
+          >
+            <MegaphoneIcon
+              className={cn(
+                "size-4 shrink-0",
+                isAnnouncementsActive
+                  ? "text-primary"
+                  : "text-muted-foreground"
+              )}
+              aria-hidden="true"
+            />
+            <span className="truncate">Announcements</span>
           </Link>
 
           <Link

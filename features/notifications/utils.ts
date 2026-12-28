@@ -286,8 +286,20 @@ export function resolveNotificationActionLink(
   const achievementId = readUuidField(data, ["achievement_id"])
   const agreementId = readUuidField(data, ["agreement_id"])
   const receiptId = readUuidField(data, ["receipt_id"])
+  const announcementId =
+    readUuidField(data, ["announcement_id"]) ??
+    (data?.resource_type === "announcement"
+      ? readUuidField(data, ["resource_id"])
+      : null)
 
   switch (type) {
+    case "announcement_published":
+      return announcementId
+        ? {
+            label: "Read Announcement",
+            href: `/announcements/${encodeURIComponent(announcementId)}`,
+          }
+        : { label: "View Announcements", href: "/announcements" }
     case "ranking_published":
       return examId
         ? {
@@ -389,6 +401,45 @@ function localDayKey(iso: string, timeZone: string): string {
   }).formatToParts(date)
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ""
   return `${get("year")}-${get("month")}-${get("day")}`
+}
+
+export function getAnnouncementLabel(priority: "normal" | "important"): string {
+  return priority === "important" ? "Important announcement" : "Announcement"
+}
+
+export function formatAnnouncementDate(iso: string, timeZone: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ""
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: resolveSafeTimeZone(timeZone),
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date)
+}
+
+export function formatAttachmentSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return ""
+  if (bytes < 1024) return `${bytes} B`
+  const kb = bytes / 1024
+  if (kb < 1024) return `${kb.toFixed(kb >= 100 ? 0 : 1)} KB`
+  return `${(kb / 1024).toFixed(1)} MB`
+}
+
+export function mergeUniqueAnnouncements<T extends { id: string }>(
+  existing: T[],
+  incoming: T[]
+): T[] {
+  if (incoming.length === 0) return existing
+  const seen = new Set(existing.map((item) => item.id))
+  const merged = [...existing]
+  for (const item of incoming) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id)
+      merged.push(item)
+    }
+  }
+  return merged
 }
 
 export function mergeUniqueNotifications(

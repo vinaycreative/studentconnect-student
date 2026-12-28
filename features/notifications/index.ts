@@ -12,6 +12,8 @@ export {
   markSelectedNotificationsAsRead,
   updateCommunicationPreferences,
 } from "@/features/notifications/api"
+export { AnnouncementDetailView } from "@/features/notifications/components/announcement-detail-view"
+export { AnnouncementsListView } from "@/features/notifications/components/announcements-list-view"
 export { NotificationBellMenu } from "@/features/notifications/components/notification-bell-menu"
 export { NotificationCenterView } from "@/features/notifications/components/notification-center-view"
 export {

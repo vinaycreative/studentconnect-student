@@ -81,6 +81,9 @@ describe("resolveNotificationActionLink", () => {
         href: "javascript:alert(1)",
       },
     })
-    assert.equal(result, null)
+    assert.deepEqual(result, {
+      label: "View Announcements",
+      href: "/announcements",
+    })
   })
 })

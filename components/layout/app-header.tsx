@@ -43,6 +43,12 @@ export function getHeaderSectionTitle(pathname: string): string {
   ) {
     return "Notifications"
   }
+  if (
+    pathname === "/announcements" ||
+    pathname.startsWith("/announcements/")
+  ) {
+    return "Announcements"
+  }
   return "Student Portal"
 }
 
