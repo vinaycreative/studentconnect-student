@@ -6,6 +6,26 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## com-qa-03 — 2026-12-28
+
+**Feature**
+
+- [`docs/features/com-qa-03-student-portal-communication-e2e.md`](./features/com-qa-03-student-portal-communication-e2e.md)
+
+**Built**
+
+- Completed partial authenticated Student Portal communication verification against the local backend. Notification list/bell, holiday filter/navigation, announcement empty state, and preference save/persistence were checked with live responses.
+- Ran 54/54 communication tests, lint, typecheck, and production build successfully. No confirmed frontend defect required a code correction.
+
+**Decisions**
+
+- No architectural decisions.
+
+**Known bugs**
+
+- Fee Reminder category filtering returned no records while a fee reminder row was visible unfiltered; raw request/response evidence is needed to assign ownership.
+- Live verification remains partial due to limited fixtures, one authorized student session, and session rate limiting.
+
 ## Entry Format
 
 - Use feature slug or area as heading.
