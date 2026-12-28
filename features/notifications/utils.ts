@@ -391,6 +391,22 @@ function localDayKey(iso: string, timeZone: string): string {
   return `${get("year")}-${get("month")}-${get("day")}`
 }
 
+export function mergeUniqueNotifications(
+  existing: StudentNotification[],
+  incoming: StudentNotification[]
+): StudentNotification[] {
+  if (incoming.length === 0) return existing
+  const seen = new Set(existing.map((item) => item.id))
+  const merged = [...existing]
+  for (const item of incoming) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id)
+      merged.push(item)
+    }
+  }
+  return merged
+}
+
 export function groupNotificationsByDate(
   items: StudentNotification[],
   timeZone: string
@@ -419,6 +435,54 @@ export function groupNotificationsByDate(
   if (yesterday.length) groups.push({ label: "Yesterday", items: yesterday })
   if (earlier.length) groups.push({ label: "Earlier", items: earlier })
   return groups
+}
+
+export function formatNotificationRelativeTime(
+  iso: string,
+  timeZone: string,
+  nowMs: number = Date.now()
+): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ""
+  const tz = resolveSafeTimeZone(timeZone)
+  const diffSec = Math.max(0, Math.floor((nowMs - date.getTime()) / 1000))
+  const todayKey = localDayKey(new Date(nowMs).toISOString(), tz)
+  const yesterdayKey = localDayKey(
+    new Date(nowMs - 86_400_000).toISOString(),
+    tz
+  )
+  const itemKey = localDayKey(iso, tz)
+
+  if (itemKey === todayKey) {
+    if (diffSec < 60) return "Just now"
+    const mins = Math.floor(diffSec / 60)
+    if (mins < 60) return `${mins} ${mins === 1 ? "minute" : "minutes"} ago`
+    const hrs = Math.floor(mins / 60)
+    return `${hrs} ${hrs === 1 ? "hour" : "hours"} ago`
+  }
+
+  if (itemKey === yesterdayKey) {
+    return new Intl.DateTimeFormat("en-IN", {
+      timeZone: tz,
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    })
+      .format(date)
+      .replace(/\bam\b/i, "AM")
+      .replace(/\bpm\b/i, "PM")
+  }
+
+  const days = Math.floor(diffSec / 86_400)
+  if (days >= 2 && days <= 6) {
+    return `${days} days ago`
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: tz,
+    day: "numeric",
+    month: "short",
+  }).format(date)
 }
 
 export function formatNotificationShortTime(
