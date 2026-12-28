@@ -62,6 +62,14 @@ export type NotificationActionLink = {
   secondaryHref?: string
 }
 
+export type StudentPreferenceCategoryKey =
+  | "student"
+  | "academic"
+  | "attendance"
+  | "exam"
+  | "fees"
+  | "announcement"
+
 /* -------------------------------------------------------------------------- */
 /* Announcements                                                              */
 /* -------------------------------------------------------------------------- */

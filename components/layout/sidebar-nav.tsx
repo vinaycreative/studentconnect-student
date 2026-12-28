@@ -20,6 +20,7 @@ import {
   MonitorIcon,
   MoonIcon,
   MoreVerticalIcon,
+  SettingsIcon,
   SunIcon,
   TrendingUpIcon,
   UserIcon,
@@ -228,6 +229,9 @@ export function SidebarNav({
     pathname === "/notifications" || pathname.startsWith("/notifications/")
   const isAnnouncementsActive =
     pathname === "/announcements" || pathname.startsWith("/announcements/")
+  const isNotificationPrefsActive =
+    pathname === "/settings/notifications" ||
+    pathname.startsWith("/settings/notifications/")
   const isProfileActive =
     pathname === "/profile" || pathname.startsWith("/profile/")
 
@@ -679,6 +683,28 @@ export function SidebarNav({
               aria-hidden="true"
             />
             <span className="truncate">Announcements</span>
+          </Link>
+
+          <Link
+            href="/settings/notifications"
+            aria-current={isNotificationPrefsActive ? "page" : undefined}
+            className={cn(
+              "flex min-h-10 items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+              isNotificationPrefsActive
+                ? "bg-primary-soft font-semibold text-primary-soft-foreground"
+                : "text-foreground/85 hover:bg-muted hover:text-foreground"
+            )}
+          >
+            <SettingsIcon
+              className={cn(
+                "size-4 shrink-0",
+                isNotificationPrefsActive
+                  ? "text-primary"
+                  : "text-muted-foreground"
+              )}
+              aria-hidden="true"
+            />
+            <span className="truncate">Notification Preferences</span>
           </Link>
 
           <Link

@@ -103,3 +103,11 @@ Implemented in `features/notifications/`:
   - `reward_updated` (`reward.status_changed`) → `GiftIcon`, links to `/progress/rewards`.
   - `student_achievement_verified` → `AwardIcon`, links to `/progress/achievements/:achievementId` or `/progress/rewards?tab=achievements`.
 - **Identifier handling:** Resolves `exam_id` as well as backend `action_data: { resource_type: "academic_exam" | "exam", resource_id }` strictly with UUID validation. Backend remains authoritative for result publication and visibility.
+
+## COM-SP-08 — Personal Notification Preferences
+
+- **Route:** `/settings/notifications` (`NotificationPreferencesView`), linked from `SidebarNav` under `ACCOUNT`.
+- **Actual backend granularity:** Independent global `channels` (`in_app`, `email`, `sms`, `whatsapp`) and `categories` (`student`, `academic`, `attendance`, `exam`, `fees`, `announcement`). No per-category × per-channel matrix exists in the backend API, so controls reflect exact backend granularity without fabricating combined toggles.
+- **Unset semantics:** Unset personal flags do not suppress delivery (explicit `false` suppresses).
+- **Effective availability:** Displays live backend `GET .../communication-preferences/effective` status (`Available`, `Deferred by quiet hours`, `Unavailable (institute/platform gate)`, `Consent required`) separately from personal toggles.
+- **Update behavior:** Explicit `Save changes` / `Cancel` workflow sending only modified keys via `PATCH .../communication-preferences`; never mutates notification history, unread count, or published announcements.

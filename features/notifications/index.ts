@@ -16,6 +16,7 @@ export { AnnouncementDetailView } from "@/features/notifications/components/anno
 export { AnnouncementsListView } from "@/features/notifications/components/announcements-list-view"
 export { NotificationBellMenu } from "@/features/notifications/components/notification-bell-menu"
 export { NotificationCenterView } from "@/features/notifications/components/notification-center-view"
+export { NotificationPreferencesView } from "@/features/notifications/components/notification-preferences-view"
 export {
   useCommunicationConsentStatus,
   useCommunicationPreferences,

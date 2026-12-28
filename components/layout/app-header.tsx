@@ -49,6 +49,12 @@ export function getHeaderSectionTitle(pathname: string): string {
   ) {
     return "Announcements"
   }
+  if (
+    pathname === "/settings/notifications" ||
+    pathname.startsWith("/settings/notifications/")
+  ) {
+    return "Notification Preferences"
+  }
   return "Student Portal"
 }
 
