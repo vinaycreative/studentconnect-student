@@ -6,6 +6,45 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## sub-qa-03 — 2026-12-30
+
+**Feature**
+
+- [`docs/features/sub-qa-03-student-portal-readonly-access.md`](./features/sub-qa-03-student-portal-readonly-access.md)
+
+**Built**
+
+- Consumed backend institute access mode/restriction fields, added shared read-only status, and guarded assignment submission/upload plus competitive and practice attempt start/save/submit flows.
+- Kept student reads and communication preference updates available in read-only mode. Server `SUBSCRIPTION_READ_ONLY` responses refresh institute context and retain a distinct error message.
+- Verified lint, typecheck, and production build. No backend, CRM, website, or database changes.
+
+**Decisions**
+
+- No architectural decisions.
+
+**Known limitations**
+
+- Full/read-only/restore behavior has not been exercised with live authenticated backend fixtures; this repository defines no frontend test script.
+
+## sub-qa-02 — 2026-12-30
+
+**Feature**
+
+- [`docs/features/sub-qa-02-student-portal-subscription-audit.md`](./features/sub-qa-02-student-portal-subscription-audit.md)
+
+**Built**
+
+- Synchronized student institute discovery/context API documentation with backend SUB-BE-13 and SUB-QA-01B, including `access_mode`, `restriction_reason`, read-only access, precise error distinctions, and the communication-preference exception.
+- Audited institute switching/cache isolation, feature gates, module API surfaces, and subscription-sensitive student operations. Recorded the frontend schema/UI/action gaps and the minimal SUB-QA-03 implementation plan. No runtime code changed.
+
+**Decisions**
+
+- No architectural decisions.
+
+**Known gaps**
+
+- Frontend institute Zod schemas currently discard the backend access-mode fields; shared read-only UI and mutation handling remain SUB-QA-03 work.
+
 ## com-qa-03 — 2026-12-28
 
 **Feature**

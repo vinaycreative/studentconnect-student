@@ -33,17 +33,17 @@ export function mapInstituteContextError(
       }
     case "SUBSCRIPTION_REQUIRED":
       return {
-        title: "Portal access paused",
+        title: "Institute access unavailable",
         message:
-          "This institute's business operations subscription is not currently active. Contact your institute administrator.",
+          "Access to this institute is currently unavailable. Please contact your institute for assistance.",
         code: normalized.code,
         retryable: false,
       }
     case "STUDENT_PORTAL_DISABLED":
       return {
-        title: "Student Portal disabled",
+        title: "Institute access unavailable",
         message:
-          "Student Portal access is not enabled for this institute's current plan. Contact your institute administrator.",
+          "Access to the Student Portal for this institute is currently unavailable. Please contact your institute for assistance.",
         code: normalized.code,
         retryable: false,
       }

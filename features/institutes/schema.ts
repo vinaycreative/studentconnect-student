@@ -1,5 +1,15 @@
 import { z } from "zod"
 
+export const studentInstituteAccessModeSchema = z.enum([
+  "full",
+  "read_only",
+  "denied",
+])
+
+export const instituteRestrictionReasonSchema = z.enum([
+  "INSTITUTE_SUBSCRIPTION_EXPIRED",
+])
+
 export const studentInstituteMembershipSchema = z.object({
   institute_id: z.string().uuid(),
   institute_name: z.string().nullable(),
@@ -8,6 +18,8 @@ export const studentInstituteMembershipSchema = z.object({
   student_code: z.string(),
   membership_status: z.string(),
   portal_access_eligible: z.boolean(),
+  access_mode: studentInstituteAccessModeSchema,
+  restriction_reason: instituteRestrictionReasonSchema.nullable(),
 })
 
 export const studentInstitutesResponseSchema = z.object({
@@ -68,6 +80,8 @@ export const studentInstituteContextSchema = z.object({
   }),
   enrollments: z.array(studentContextEnrollmentSchema),
   entitlements: z.array(instituteEntitlementSchema),
+  access_mode: z.enum(["full", "read_only"]),
+  restriction_reason: instituteRestrictionReasonSchema.nullable(),
 })
 
 export const studentInstituteContextResponseSchema = z.object({

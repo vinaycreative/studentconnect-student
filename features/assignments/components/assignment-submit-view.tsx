@@ -20,7 +20,7 @@ import {
   XIcon,
 } from "lucide-react"
 
-import { isRequestCanceledError } from "@/lib/http"
+import { isRequestCanceledError, normalizeHttpError } from "@/lib/http"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -29,6 +29,7 @@ import {
   DashboardSectionSkeleton,
 } from "@/features/dashboard/components/section-state"
 import { useActiveInstituteContext } from "@/features/institutes/hooks/use-institute-context"
+import { assertInstituteWritable } from "@/features/institutes/access"
 import { useStudentCourses } from "@/features/learn/hooks/use-learn-data"
 import { uploadAssignmentSubmissionFile } from "@/features/assignments/api"
 import { SubmissionFileUploader } from "@/features/assignments/components/submission-file-uploader"
@@ -65,7 +66,7 @@ export function AssignmentSubmitView({
 }: {
   assignmentId: string
 }) {
-  const { activeInstituteId, isTransitioning, institute } =
+  const { activeInstituteId, isTransitioning, institute, isWritable } =
     useActiveInstituteContext()
   const searchParams = useSearchParams()
 
@@ -84,6 +85,7 @@ export function AssignmentSubmitView({
       key={`${activeInstituteId}:${assignmentId}`}
       instituteId={activeInstituteId}
       isTransitioning={isTransitioning}
+      isWritable={isWritable}
       assignmentId={assignmentId}
       timeZone={resolveSafeTimeZone(institute?.timezone)}
       initialEnrollmentParam={searchParams.get("enrollment")}
@@ -94,17 +96,25 @@ export function AssignmentSubmitView({
 function AssignmentSubmitContent({
   instituteId,
   isTransitioning,
+  isWritable,
   assignmentId,
   timeZone,
   initialEnrollmentParam,
 }: {
   instituteId: string
   isTransitioning: boolean
+  isWritable: boolean
   assignmentId: string
   timeZone: string
   initialEnrollmentParam: string | null
 }) {
   const router = useRouter()
+  const {
+    context: accessContext,
+    activeInstituteId: contextInstituteId,
+    isTransitioning: contextIsTransitioning,
+    refetch: refetchContext,
+  } = useActiveInstituteContext()
   const isValidId = UUID_PATTERN.test(assignmentId)
   const canQuery = Boolean(instituteId) && !isTransitioning && isValidId
 
@@ -175,6 +185,14 @@ function AssignmentSubmitContent({
     }
   }, [instituteId])
 
+  React.useEffect(() => {
+    if (isWritable) return
+    for (const controller of uploadControllersRef.current.values()) {
+      controller.abort()
+    }
+    uploadControllersRef.current.clear()
+  }, [isWritable])
+
   const enrollmentLabelById = React.useMemo(() => {
     const map = new Map<string, string>()
     for (const enrollment of coursesQuery.data ?? []) {
@@ -235,6 +253,11 @@ function AssignmentSubmitContent({
       )
 
       try {
+        assertInstituteWritable(
+          accessContext,
+          contextInstituteId,
+          contextIsTransitioning
+        )
         const uploaded = await uploadAssignmentSubmissionFile(
           instituteId,
           assignmentId,
@@ -277,6 +300,9 @@ function AssignmentSubmitContent({
           return
         }
         const mapped = mapSubmissionError(error)
+        if (normalizeHttpError(error).code === "SUBSCRIPTION_READ_ONLY") {
+          void refetchContext()
+        }
         setUploadedItems((prev) =>
           prev.map((item) =>
             item.localId === localId
@@ -303,12 +329,12 @@ function AssignmentSubmitContent({
         }
       }
     },
-    [assignmentId, detailQuery, instituteId]
+    [accessContext, assignmentId, contextInstituteId, contextIsTransitioning, detailQuery, instituteId, refetchContext]
   )
 
   const handleFilesSelected = React.useCallback(
     (incoming: FileList | File[]) => {
-      if (!effectiveEnrollmentId) {
+      if (!isWritable || !effectiveEnrollmentId) {
         return
       }
       setFileValidationError(null)
@@ -384,12 +410,12 @@ function AssignmentSubmitContent({
         )
       }
     },
-    [effectiveEnrollmentId, startFileUpload, uploadedItems.length]
+    [effectiveEnrollmentId, isWritable, startFileUpload, uploadedItems.length]
   )
 
   const handleRetryFile = React.useCallback(
     (localId: string) => {
-      if (!effectiveEnrollmentId) {
+      if (!isWritable || !effectiveEnrollmentId) {
         return
       }
       const target = uploadedItems.find((item) => item.localId === localId)
@@ -404,7 +430,7 @@ function AssignmentSubmitContent({
         effectiveEnrollmentId
       )
     },
-    [effectiveEnrollmentId, startFileUpload, uploadedItems]
+    [effectiveEnrollmentId, isWritable, startFileUpload, uploadedItems]
   )
 
   const handleRemoveFile = React.useCallback((localId: string) => {
@@ -562,6 +588,9 @@ function AssignmentSubmitContent({
     } catch (error) {
       setShowConfirmModal(false)
       const mapped = mapSubmissionError(error)
+      if (normalizeHttpError(error).code === "SUBSCRIPTION_READ_ONLY") {
+        void refetchContext()
+      }
       setSubmitError({
         title: mapped.title,
         message: mapped.message,
@@ -681,8 +710,28 @@ function AssignmentSubmitContent({
         </Card>
       ) : null}
 
-      {/* Ineligible / Locked state */}
-      {!eligibility?.canSubmit ? (
+      {/* Subscription read-only state */}
+      {!isWritable ? (
+        <Card>
+          <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-warning-soft text-warning-soft-foreground">
+              <LockIcon className="size-5" aria-hidden="true" />
+            </div>
+            <div className="max-w-md space-y-1">
+              <h2 className="text-base font-semibold text-foreground">Assignment submission unavailable</h2>
+              <p className="text-sm text-muted-foreground">
+                Assignment submission is temporarily unavailable. Please contact your institute for assistance.
+              </p>
+            </div>
+            <Link
+              href={backHref}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              View Assignment
+            </Link>
+          </CardContent>
+        </Card>
+      ) : !eligibility?.canSubmit ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
             <div className="flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">

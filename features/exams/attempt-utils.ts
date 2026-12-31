@@ -273,6 +273,16 @@ export function mapAttemptError(error: unknown): MappedAttemptError {
   const normalized = normalizeHttpError(error)
   const code = normalized.code
 
+  if (code === "SUBSCRIPTION_READ_ONLY") {
+    return {
+      title: "Limited access",
+      message:
+        "Examination participation is temporarily unavailable. Please contact your institute for assistance.",
+      code,
+      retryable: false,
+    }
+  }
+
   if (code === "STUDENT_EXAM_ENROLLMENT_REQUIRED") {
     return {
       title: "Select an enrollment",

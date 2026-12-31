@@ -13,6 +13,9 @@ import {
   startOrResumePracticeAttempt,
 } from "@/features/practice/api"
 import { practiceQueryKeys } from "@/features/practice/query-keys"
+import { assertInstituteWritable } from "@/features/institutes/access"
+import { useActiveInstituteContext } from "@/features/institutes/hooks/use-institute-context"
+import { mapPracticeError } from "@/features/practice/utils"
 import type { PracticeListFilterParams } from "@/features/practice/types"
 
 const PRACTICE_STALE_TIME = 20_000
@@ -173,11 +176,17 @@ export function useStartOrResumePracticeMutation(
 ) {
   const queryClient = useQueryClient()
   const { authId } = useStudentAuth()
+  const { context, activeInstituteId, isTransitioning, refetch } =
+    useActiveInstituteContext()
 
   return useMutation({
     mutationFn: async (input?: StartCompetitiveAttemptRequest) => {
+      assertInstituteWritable(context, activeInstituteId, isTransitioning)
       if (!instituteId) {
         throw new Error("Active institute is required to start practice.")
+      }
+      if (instituteId !== activeInstituteId) {
+        throw new Error("Active institute changed. Please try again.")
       }
       return startOrResumePracticeAttempt(instituteId, testId, input)
     },
@@ -202,6 +211,11 @@ export function useStartOrResumePracticeMutation(
         predicate: (query) =>
           Array.isArray(query.queryKey) && query.queryKey[5] === "list",
       })
+    },
+    onError: (error) => {
+      if (mapPracticeError(error).code === "SUBSCRIPTION_READ_ONLY") {
+        void refetch()
+      }
     },
   })
 }

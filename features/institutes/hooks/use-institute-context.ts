@@ -17,6 +17,7 @@ import {
   selectInstitute,
 } from "@/features/institutes/context-manager"
 import { studentQueryKeys } from "@/features/institutes/query-keys"
+import { getInstituteAccessState } from "@/features/institutes/access"
 import { useInstituteStore } from "@/features/institutes/store"
 import type { InstituteFeatureKey } from "@/features/institutes/types"
 
@@ -89,6 +90,15 @@ export function useActiveInstituteContext() {
     [context]
   )
 
+  const accessState = getInstituteAccessState({
+    context,
+    activeInstituteId,
+    isTransitioning,
+    isLoading: contextQuery.isLoading,
+    isError: contextQuery.isError,
+    error: contextQuery.error,
+  })
+
   return {
     activeInstituteId,
     isTransitioning,
@@ -105,6 +115,13 @@ export function useActiveInstituteContext() {
     refetch: contextQuery.refetch,
     hasEntitlement,
     getEntitlement,
+    accessMode: accessState.accessMode,
+    restrictionReason: accessState.restrictionReason,
+    canRead: accessState.canRead,
+    isWritable: accessState.isWritable,
+    isAccessDenied: accessState.isAccessDenied,
+    isAccessLoading: accessState.isAccessLoading,
+    isAccessUnresolved: accessState.isAccessUnresolved,
     selectInstitute,
     clearInstituteSelection,
     resetInstituteBranding,

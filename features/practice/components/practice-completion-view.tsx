@@ -16,6 +16,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { Button } from "@/components/ui/button"
 import { formatPercentage } from "@/features/dashboard/utils"
 import { isAttemptExpired } from "@/features/exams/attempt-utils"
+import { useActiveInstituteContext } from "@/features/institutes/hooks/use-institute-context"
 import type { CompetitiveAttemptPayload } from "@/features/exams/types"
 import { formatMarksNumber } from "@/features/exams/utils"
 import {
@@ -41,6 +42,7 @@ export function PracticeCompletionView({
   payload: CompetitiveAttemptPayload
 }) {
   const router = useRouter()
+  const { isWritable } = useActiveInstituteContext()
   const { attempt, exam } = payload
   const expired = isAttemptExpired(attempt)
   const result = attempt.result
@@ -270,7 +272,7 @@ export function PracticeCompletionView({
                 <Button
                   type="button"
                   onClick={() => void handleRetry()}
-                  disabled={retryMutation.isPending}
+                  disabled={retryMutation.isPending || !isWritable}
                   className="h-11 w-full"
                 >
                   {retryMutation.isPending ? (
@@ -300,6 +302,11 @@ export function PracticeCompletionView({
                 </Link>
               )}
             </div>
+            {canRetry && !isWritable ? (
+              <p role="status" className="mt-2.5 text-center text-xs text-muted-foreground">
+                Examination participation is temporarily unavailable. Please contact your institute for assistance.
+              </p>
+            ) : null}
 
             <Link
               href="/exams/practice"
