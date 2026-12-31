@@ -20,6 +20,8 @@ import {
   type MappedAttemptError,
 } from "@/features/exams/attempt-utils"
 import { examsQueryKeys } from "@/features/exams/query-keys"
+import { assertInstituteWritable } from "@/features/institutes/access"
+import { useActiveInstituteContext } from "@/features/institutes/hooks/use-institute-context"
 import type {
   CompetitiveAttemptAnswer,
   CompetitiveAttemptPayload,
@@ -48,11 +50,17 @@ export function useStartOrResumeAttemptMutation(
 ) {
   const queryClient = useQueryClient()
   const { authId } = useStudentAuth()
+  const { context, activeInstituteId, isTransitioning, refetch } =
+    useActiveInstituteContext()
 
   return useMutation({
     mutationFn: async (input?: StartCompetitiveAttemptRequest) => {
+      assertInstituteWritable(context, activeInstituteId, isTransitioning)
       if (!instituteId) {
         throw new Error("Active institute is required to start an attempt.")
+      }
+      if (instituteId !== activeInstituteId) {
+        throw new Error("Active institute changed. Please try again.")
       }
       return startOrResumeCompetitiveAttempt(instituteId, examId, input)
     },
@@ -67,6 +75,11 @@ export function useStartOrResumeAttemptMutation(
       void queryClient.invalidateQueries({
         queryKey: examsQueryKeys.detail(authId, instituteId, examId),
       })
+    },
+    onError: (error) => {
+      if (mapAttemptError(error).code === "SUBSCRIPTION_READ_ONLY") {
+        void refetch()
+      }
     },
   })
 }
@@ -160,6 +173,8 @@ export function useExamAttemptController({
 }) {
   const queryClient = useQueryClient()
   const { authId } = useStudentAuth()
+  const { isWritable, refetch: refetchInstituteContext } =
+    useActiveInstituteContext()
   const defaultQueryKey = React.useMemo(
     () => examsQueryKeys.attempt(authId, instituteId, examId, attemptId),
     [authId, instituteId, examId, attemptId]
@@ -263,7 +278,7 @@ export function useExamAttemptController({
   )
 
   const isLocked =
-    !active || (isTimed && remainingSeconds <= 0) || isSubmitting || isReconcilingExpiry
+    !isWritable || !active || (isTimed && remainingSeconds <= 0) || isSubmitting || isReconcilingExpiry
 
   // Update server answer inside TanStack Query cache without wiping newer drafts
   const commitServerAnswerToCache = React.useCallback(
@@ -386,6 +401,18 @@ export function useExamAttemptController({
   // Serialized per-question save runner to prevent stale overlapping PUTs
   const persistQuestion = React.useCallback(
     async (questionId: string): Promise<boolean> => {
+      if (!isWritable) {
+        setSaveStates((prev) => ({
+          ...prev,
+          [questionId]: {
+            phase: "failed",
+            savedAt: prev[questionId]?.savedAt ?? null,
+            errorMessage: "Your institute currently has read-only access. Answer changes cannot be saved.",
+            versionConflict: false,
+          },
+        }))
+        return false
+      }
       const existing = inFlightByQuestionRef.current.get(questionId)
       if (existing) {
         queuedByQuestionRef.current.add(questionId)
@@ -541,6 +568,10 @@ export function useExamAttemptController({
               }
               const mapped = resolveError(error)
 
+              if (mapped.code === "SUBSCRIPTION_READ_ONLY") {
+                void refetchInstituteContext()
+              }
+
               if (mapped.attemptExpired || mapped.attemptNotActive) {
                 setBannerMessage({
                   tone: "warning",
@@ -608,7 +639,9 @@ export function useExamAttemptController({
       instituteId,
       examId,
       attemptId,
+      isWritable,
       resolveError,
+      refetchInstituteContext,
       commitServerAnswerToCache,
       reconcileWithAuthoritativeAttempt,
     ]
@@ -830,6 +863,10 @@ export function useExamAttemptController({
   }, [active, summary.hasUnsavedChanges])
 
   const submitAttempt = React.useCallback(async (): Promise<boolean> => {
+    if (!isWritable) {
+      setSubmitError("Your institute currently has read-only access. This attempt cannot be submitted.")
+      return false
+    }
     if (submittingLockRef.current) {
       return false
     }
@@ -845,6 +882,11 @@ export function useExamAttemptController({
       }
       if (inFlightByQuestionRef.current.size > 0) {
         await Promise.all([...inFlightByQuestionRef.current.values()])
+      }
+
+      if (!isWritable) {
+        setSubmitError("Your institute currently has read-only access. This attempt cannot be submitted.")
+        return false
       }
 
       const finalizedPayload = adapter
@@ -887,6 +929,9 @@ export function useExamAttemptController({
       }
 
       const mapped = resolveError(error)
+      if (mapped.code === "SUBSCRIPTION_READ_ONLY") {
+        void refetchInstituteContext()
+      }
       setSubmitError(mapped.message)
       return false
     } finally {
@@ -897,11 +942,13 @@ export function useExamAttemptController({
     }
   }, [
     adapter,
+    isWritable,
     instituteId,
     examId,
     attemptId,
     authId,
     resolveError,
+    refetchInstituteContext,
     queryClient,
     attemptQueryKey,
     persistQuestion,

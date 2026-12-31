@@ -448,7 +448,7 @@ function LiveAttemptWorkspace({
             <button
               type="button"
               onClick={openSubmitDialog}
-              disabled={isSubmitting || isReconcilingExpiry}
+              disabled={isLocked}
               className="inline-flex h-10 items-center gap-2 rounded-xl border border-exam-header-border bg-white/5 px-4 text-sm font-semibold text-exam-header-foreground transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50"
             >
               <LogOutIcon className="size-4" aria-hidden="true" />
@@ -762,7 +762,7 @@ function LiveAttemptWorkspace({
                     <Button
                       type="button"
                       onClick={openSubmitDialog}
-                      disabled={isSubmitting || isReconcilingExpiry}
+                      disabled={isLocked}
                     >
                       <SendIcon className="size-4" aria-hidden="true" />
                       <span>Review &amp; Submit</span>
@@ -793,7 +793,7 @@ function LiveAttemptWorkspace({
             getQuestionState={getQuestionState}
             onSelectQuestion={goToQuestion}
             onReviewSubmit={openSubmitDialog}
-            disabled={isSubmitting || isReconcilingExpiry}
+            disabled={isLocked}
           />
         </div>
       </main>
@@ -827,7 +827,7 @@ function LiveAttemptWorkspace({
             <Button
               type="button"
               onClick={openSubmitDialog}
-              disabled={isSubmitting || isReconcilingExpiry}
+              disabled={isLocked}
               className="h-11 flex-1"
             >
               <SendIcon className="size-4" aria-hidden="true" />
@@ -856,7 +856,7 @@ function LiveAttemptWorkspace({
         getQuestionState={getQuestionState}
         onSelectQuestion={goToQuestion}
         onReviewSubmit={openSubmitDialog}
-        disabled={isSubmitting || isReconcilingExpiry}
+        disabled={isLocked}
       />
 
       {/* Final Submission Review & Confirmation Dialog */}

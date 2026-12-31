@@ -55,7 +55,7 @@ import {
 import { cn } from "@/lib/utils"
 
 export function PracticeDetailView({ testId }: { testId: string }) {
-  const { activeInstituteId, isTransitioning, institute } =
+  const { activeInstituteId, isTransitioning, institute, isWritable } =
     useActiveInstituteContext()
   const isValidId = isValidUuid(testId)
   const timeZone = resolveSafeTimeZone(institute?.timezone)
@@ -71,6 +71,7 @@ export function PracticeDetailView({ testId }: { testId: string }) {
       testId={testId}
       isValidId={isValidId}
       isTransitioning={isTransitioning}
+      isWritable={isWritable}
       timeZone={timeZone}
     />
   )
@@ -81,12 +82,14 @@ function PracticeDetailContent({
   testId,
   isValidId,
   isTransitioning,
+  isWritable,
   timeZone,
 }: {
   instituteId: string
   testId: string
   isValidId: boolean
   isTransitioning: boolean
+  isWritable: boolean
   timeZone: string
 }) {
   const router = useRouter()
@@ -401,27 +404,34 @@ function PracticeDetailContent({
               </div>
 
               {test && canStartNew ? (
-                <Button
-                  type="button"
-                  onClick={() => void handleStartOrResume()}
-                  disabled={startMutation.isPending}
-                  className="h-11 w-full sm:w-auto sm:min-w-[180px]"
-                >
-                  {startMutation.isPending ? (
-                    <>
-                      <Loader2Icon
-                        className="size-4 animate-spin"
-                        aria-hidden="true"
-                      />
-                      <span>Opening...</span>
-                    </>
-                  ) : (
-                    <>
-                      <PlayIcon className="size-4" aria-hidden="true" />
-                      <span>{ctaLabel}</span>
-                    </>
-                  )}
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    onClick={() => void handleStartOrResume()}
+                    disabled={startMutation.isPending || !isWritable}
+                    className="h-11 w-full sm:w-auto sm:min-w-[180px]"
+                  >
+                    {startMutation.isPending ? (
+                      <>
+                        <Loader2Icon
+                          className="size-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                        <span>Opening...</span>
+                      </>
+                    ) : (
+                      <>
+                        <PlayIcon className="size-4" aria-hidden="true" />
+                        <span>{ctaLabel}</span>
+                      </>
+                    )}
+                  </Button>
+                  {!isWritable ? (
+                    <p className="text-xs text-muted-foreground">
+                      Practice attempts are unavailable while your institute has read-only access.
+                    </p>
+                  ) : null}
+                </>
               ) : (
                 <Badge
                   variant="secondary"

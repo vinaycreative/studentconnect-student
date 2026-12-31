@@ -17,6 +17,7 @@ import {
   selectInstitute,
 } from "@/features/institutes/context-manager"
 import { studentQueryKeys } from "@/features/institutes/query-keys"
+import { isInstituteWritable } from "@/features/institutes/access"
 import { useInstituteStore } from "@/features/institutes/store"
 import type { InstituteFeatureKey } from "@/features/institutes/types"
 
@@ -105,6 +106,7 @@ export function useActiveInstituteContext() {
     refetch: contextQuery.refetch,
     hasEntitlement,
     getEntitlement,
+    isWritable: isInstituteWritable(context, activeInstituteId, isTransitioning),
     selectInstitute,
     clearInstituteSelection,
     resetInstituteBranding,

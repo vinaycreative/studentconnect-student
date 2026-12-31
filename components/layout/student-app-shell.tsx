@@ -6,6 +6,7 @@ import {
   AlertCircleIcon,
   ArrowLeftRightIcon,
   Loader2Icon,
+  LockIcon,
   LogOutIcon,
   RefreshCwIcon,
 } from "lucide-react"
@@ -316,7 +317,12 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
               <span>Switching institute...</span>
             </div>
           ) : (
-            children
+            <>
+              {context.access_mode === "read_only" ? (
+                <ReadOnlyAccessNotice instituteName={institute.name} />
+              ) : null}
+              {children}
+            </>
           )}
         </div>
       </div>
@@ -369,6 +375,9 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
           tabIndex={-1}
           className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] outline-none sm:px-6 sm:pt-6 lg:px-8 lg:pb-8"
         >
+          {!isTransitioning && context.access_mode === "read_only" ? (
+            <ReadOnlyAccessNotice instituteName={institute.name} />
+          ) : null}
           {/* Keyed by institute ID so switching remounts module subtrees and prevents stale local state */}
           <div key={institute.id} className="w-full">
             {isTransitioning ? (
@@ -391,6 +400,21 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
       </div>
 
       <BottomNav items={visibleNavItems} />
+    </div>
+  )
+}
+
+function ReadOnlyAccessNotice({ instituteName }: { instituteName: string }) {
+  return (
+    <div
+      role="status"
+      className="mb-4 flex items-start gap-2.5 rounded-xl border border-warning/25 bg-warning-soft px-3.5 py-3 text-warning-soft-foreground sm:mb-5"
+    >
+      <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <p className="text-xs leading-relaxed sm:text-sm">
+        <span className="font-semibold">Read-only access</span>
+        <span>{` · ${instituteName}'s subscription has expired. You can view institute information and past work; submissions, uploads, and attempt actions are unavailable.`}</span>
+      </p>
     </div>
   )
 }

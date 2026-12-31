@@ -30,6 +30,7 @@ import {
 import { siteConfig } from "@/config/site"
 import { mapAttemptError } from "@/features/exams/attempt-utils"
 import { useStartOrResumeAttemptMutation } from "@/features/exams/hooks/use-exam-attempt"
+import { useActiveInstituteContext } from "@/features/institutes/hooks/use-institute-context"
 import type { StudentExam } from "@/features/exams/types"
 import {
   formatAttemptLimitLabel,
@@ -240,6 +241,7 @@ function ExamStartPanel({
   isDialog: boolean
 }) {
   const router = useRouter()
+  const { isWritable } = useActiveInstituteContext()
   const startMutation = useStartOrResumeAttemptMutation(instituteId, exam.id)
   const submitLockRef = React.useRef(false)
   const [mobileInstructionsOpen, setMobileInstructionsOpen] = React.useState(false)
@@ -639,11 +641,16 @@ function ExamStartPanel({
               ? onClose
               : () => router.push(`/exams/${encodeURIComponent(exam.id)}`)
           }
-          disabled={startMutation.isPending}
+          disabled={startMutation.isPending || !isWritable}
           className="hidden h-11 w-full sm:inline-flex"
         >
           Cancel
         </Button>
+        {!isWritable ? (
+          <p className="text-center text-xs text-muted-foreground">
+            Exam attempts are unavailable while your institute has read-only access.
+          </p>
+        ) : null}
 
         <Button
           type="button"

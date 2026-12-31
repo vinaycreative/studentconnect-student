@@ -6,6 +6,26 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## sub-qa-03 — 2026-12-30
+
+**Feature**
+
+- [`docs/features/sub-qa-03-student-portal-readonly-access.md`](./features/sub-qa-03-student-portal-readonly-access.md)
+
+**Built**
+
+- Consumed backend institute access mode/restriction fields, added shared read-only status, and guarded assignment submission/upload plus competitive and practice attempt start/save/submit flows.
+- Kept student reads and communication preference updates available in read-only mode. Server `SUBSCRIPTION_READ_ONLY` responses refresh institute context and retain a distinct error message.
+- Verified lint, typecheck, and production build. No backend, CRM, website, or database changes.
+
+**Decisions**
+
+- No architectural decisions.
+
+**Known limitations**
+
+- Full/read-only/restore behavior has not been exercised with live authenticated backend fixtures; this repository defines no frontend test script.
+
 ## sub-qa-02 — 2026-12-30
 
 **Feature**

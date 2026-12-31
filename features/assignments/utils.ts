@@ -580,6 +580,15 @@ export function mapSubmissionError(error: unknown): {
 } {
   const normalized = normalizeHttpError(error)
 
+  if (normalized.code === "SUBSCRIPTION_READ_ONLY") {
+    return {
+      title: "Read-only access",
+      message: normalized.message,
+      isLocked: true,
+      retryable: false,
+    }
+  }
+
   switch (normalized.code) {
     case "SUBMISSION_LOCKED":
       return {
