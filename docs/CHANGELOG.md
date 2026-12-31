@@ -6,6 +6,25 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## sub-qa-02 — 2026-12-30
+
+**Feature**
+
+- [`docs/features/sub-qa-02-student-portal-subscription-audit.md`](./features/sub-qa-02-student-portal-subscription-audit.md)
+
+**Built**
+
+- Synchronized student institute discovery/context API documentation with backend SUB-BE-13 and SUB-QA-01B, including `access_mode`, `restriction_reason`, read-only access, precise error distinctions, and the communication-preference exception.
+- Audited institute switching/cache isolation, feature gates, module API surfaces, and subscription-sensitive student operations. Recorded the frontend schema/UI/action gaps and the minimal SUB-QA-03 implementation plan. No runtime code changed.
+
+**Decisions**
+
+- No architectural decisions.
+
+**Known gaps**
+
+- Frontend institute Zod schemas currently discard the backend access-mode fields; shared read-only UI and mutation handling remain SUB-QA-03 work.
+
 ## com-qa-03 — 2026-12-28
 
 **Feature**

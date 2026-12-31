@@ -2,6 +2,8 @@
 
 **Backend source:** `studentconnect-backend` `dev` at `2e40330` (SP-BE-01–SP-BE-21 integrated). This is the contract for mounted routes under `/v1/auth/student` and `/v1/student`.
 
+**Subscription contract source:** backend SUB-BE-13 and SUB-QA-01B on `dev`. Student institute discovery/context expose student-safe access state only; owner billing data is not part of these responses.
+
 ## Common request and response rules
 
 - Private requests use `Authorization: Bearer <student-access-token>`. Access tokens are student-scoped and cannot authenticate institute or platform APIs.
@@ -189,14 +191,16 @@ Institute-assisted recovery is a CRM endpoint and returns a credential for this 
         "student_id": "<institute-student-profile-uuid>",
         "student_code": "STU-001",
         "membership_status": "active",
-        "portal_access_eligible": true
+        "portal_access_eligible": true,
+        "access_mode": "full",
+        "restriction_reason": null
       }
     ]
   }
 }
 ```
 
-This can include active or restricted linked profiles. `portal_access_eligible` is true only when the profile and institute are active and the current subscription permits `student_portal.enabled`. An empty membership set returns an empty array. Discovery does not grant access to context by itself.
+This can include active or restricted linked profiles. `portal_access_eligible` is true for eligible `full` and `read_only` memberships; it is false for `denied`, inactive/restricted profiles, inactive institutes, or entitlement lookup failure. `access_mode` is `full`, `read_only`, or `denied`; `restriction_reason` is `INSTITUTE_SUBSCRIPTION_EXPIRED` for `read_only` and otherwise `null`. An empty membership set returns an empty array. Discovery does not grant access to context by itself.
 
 ### Resolve or switch context
 
@@ -243,12 +247,16 @@ Response `200`:
     ],
     "entitlements": [
       { "feature_key": "student_portal.enabled", "is_enabled": true, "limit_value": null, "unlimited": false }
-    ]
+    ],
+    "access_mode": "full",
+    "restriction_reason": null
   }
 }
 ```
 
 Only active and on-hold enrollments are included. Batch assignments are included when their date range contains the institute-local current date. Branding is allow-listed to logo URL and the three color fields; private institute settings are not returned. Entitlements are restricted to `student_portal.enabled`, `academic.enabled`, `fees.enabled`, and `website.enabled` when present in the effective subscription snapshot.
+
+`access_mode` is `full` for active eligible access, `read_only` after trial/paid access expires while institute and membership remain active, and `denied` when Student Portal access is unavailable. `restriction_reason` is `INSTITUTE_SUBSCRIPTION_EXPIRED` only for `read_only`, and `null` for `full`. In `read_only`, authorized student reads remain available and subscription-guarded mutations return `403 SUBSCRIPTION_READ_ONLY`. `PATCH /v1/student/institutes/:instituteId/communication-preferences` is the self-service preference exception. In `denied`, context resolution is rejected instead of returning a denied context payload.
 
 Context errors:
 
@@ -260,9 +268,12 @@ Context errors:
 | 403 | `INSTITUTE_UNAVAILABLE` | Institute is not active |
 | 403 | `SUBSCRIPTION_REQUIRED` | Institute business operations are not enabled |
 | 403 | `STUDENT_PORTAL_DISABLED` | Effective subscription does not enable Student Portal |
+| 403 | `FEATURE_NOT_ENTITLED` | A full-access institute does not enable a required academic or fees entitlement |
 | 404 | `STUDENT_MEMBERSHIP_NOT_FOUND` | Identity is not linked to this institute |
 | 500 | `STUDENT_CONTEXT_LOOKUP_FAILED` | Context records could not be loaded |
 | 503 | `ENTITLEMENT_LOOKUP_FAILED` | Subscription entitlement service could not verify access |
+
+Read-only mutation errors use `403 SUBSCRIPTION_READ_ONLY` with the message `Your institute's subscription has expired. You currently have read-only access.` This is distinct from membership restriction, institute unavailability, missing subscription/portal entitlement, and ordinary authorization errors.
 
 The global student authentication identity can be linked to separate institute-specific student profiles. Restricting one profile does not disable another active membership, although student-authenticated routes require at least one active membership globally.
 
@@ -344,6 +355,8 @@ export type StudentInstituteDiscoveryResponse = ApiResponse<{ institutes: Array<
   institute_id: UUID; institute_name: string; logo_url: string | null;
   student_id: UUID; student_code: string; membership_status: string;
   portal_access_eligible: boolean;
+  access_mode: "full" | "read_only" | "denied";
+  restriction_reason: "INSTITUTE_SUBSCRIPTION_EXPIRED" | null;
 }> }>;
 
 export type StudentInstituteContextResponse = ApiResponse<{
@@ -356,6 +369,8 @@ export type StudentInstituteContextResponse = ApiResponse<{
     batches: Array<{ assignment_id: UUID; roll_number: string | null; batch: Batch | null }>;
   }>;
   entitlements: Array<{ feature_key: string; is_enabled: boolean; limit_value: number | null; unlimited: boolean }>;
+  access_mode: "full" | "read_only";
+  restriction_reason: "INSTITUTE_SUBSCRIPTION_EXPIRED" | null;
 }>;
 
 export type AuthActionResponse =
