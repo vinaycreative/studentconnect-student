@@ -633,6 +633,14 @@ function ExamStartPanel({
 
       {/* Footer Actions matching UI reference */}
       <div className="grid shrink-0 grid-cols-1 gap-2.5 border-t border-border bg-card px-5 py-4 sm:grid-cols-2 sm:gap-3 sm:px-6">
+        {!isWritable ? (
+          <p
+            role="status"
+            className="text-center text-xs text-muted-foreground sm:col-span-2"
+          >
+            Examination participation is temporarily unavailable. Please contact your institute for assistance.
+          </p>
+        ) : null}
         <Button
           type="button"
           variant="outline"
@@ -641,21 +649,16 @@ function ExamStartPanel({
               ? onClose
               : () => router.push(`/exams/${encodeURIComponent(exam.id)}`)
           }
-          disabled={startMutation.isPending || !isWritable}
+          disabled={startMutation.isPending}
           className="hidden h-11 w-full sm:inline-flex"
         >
           Cancel
         </Button>
-        {!isWritable ? (
-          <p className="text-center text-xs text-muted-foreground">
-            Exam attempts are unavailable while your institute has read-only access.
-          </p>
-        ) : null}
 
         <Button
           type="button"
           onClick={() => void handleConfirmStart()}
-          disabled={startMutation.isPending}
+          disabled={startMutation.isPending || !isWritable}
           className="h-11 w-full"
         >
           {startMutation.isPending ? (

@@ -30,6 +30,10 @@ import {
   useLogoutMutation,
   useStudentAuth,
 } from "@/features/auth/hooks/use-student-auth"
+import {
+  LIMITED_ACCESS_NOTICE_DESCRIPTION,
+  LIMITED_ACCESS_NOTICE_TITLE,
+} from "@/features/institutes/access"
 import { applyInstituteBranding } from "@/features/institutes/branding"
 import {
   clearInstituteSelection,
@@ -149,6 +153,13 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
         (membership) => membership.portal_access_eligible
       ),
     [membershipsQuery.data]
+  )
+  const hasAlternativeInstitute = React.useMemo(
+    () =>
+      eligibleMemberships.some(
+        (membership) => membership.institute_id !== activeInstituteId
+      ),
+    [eligibleMemberships, activeInstituteId]
   )
 
   const visibleNavItems = React.useMemo(
@@ -277,14 +288,16 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
                 <span>Retry</span>
               </Button>
             ) : null}
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={handleViewAllInstitutes}
-            >
-              <ArrowLeftRightIcon className="size-4" aria-hidden="true" />
-              <span>Choose Another Institute</span>
-            </Button>
+            {hasAlternativeInstitute ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleViewAllInstitutes}
+              >
+                <ArrowLeftRightIcon className="size-4" aria-hidden="true" />
+                <span>Choose Another Institute</span>
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="outline"
@@ -319,7 +332,7 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
           ) : (
             <>
               {context.access_mode === "read_only" ? (
-                <ReadOnlyAccessNotice instituteName={institute.name} />
+                <ReadOnlyAccessNotice />
               ) : null}
               {children}
             </>
@@ -376,7 +389,7 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
           className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] outline-none sm:px-6 sm:pt-6 lg:px-8 lg:pb-8"
         >
           {!isTransitioning && context.access_mode === "read_only" ? (
-            <ReadOnlyAccessNotice instituteName={institute.name} />
+            <ReadOnlyAccessNotice />
           ) : null}
           {/* Keyed by institute ID so switching remounts module subtrees and prevents stale local state */}
           <div key={institute.id} className="w-full">
@@ -404,16 +417,16 @@ function StudentAppShellInner({ children }: { children: React.ReactNode }) {
   )
 }
 
-function ReadOnlyAccessNotice({ instituteName }: { instituteName: string }) {
+function ReadOnlyAccessNotice() {
   return (
     <div
       role="status"
-      className="mb-4 flex items-start gap-2.5 rounded-xl border border-warning/25 bg-warning-soft px-3.5 py-3 text-warning-soft-foreground sm:mb-5"
+      className="mb-4 flex items-start gap-2.5 rounded-xl border border-warning/25 bg-warning-soft px-3.5 py-2.5 text-warning-soft-foreground sm:mb-5"
     >
       <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <p className="text-xs leading-relaxed sm:text-sm">
-        <span className="font-semibold">Read-only access</span>
-        <span>{` · ${instituteName}'s subscription has expired. You can view institute information and past work; submissions, uploads, and attempt actions are unavailable.`}</span>
+        <span className="font-semibold">{LIMITED_ACCESS_NOTICE_TITLE}</span>
+        <span>{` — ${LIMITED_ACCESS_NOTICE_DESCRIPTION}`}</span>
       </p>
     </div>
   )

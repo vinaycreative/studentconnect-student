@@ -720,7 +720,7 @@ function AssignmentSubmitContent({
             <div className="max-w-md space-y-1">
               <h2 className="text-base font-semibold text-foreground">Assignment submission unavailable</h2>
               <p className="text-sm text-muted-foreground">
-                Your institute currently has read-only access. Assignment submissions and file uploads are unavailable.
+                Assignment submission is temporarily unavailable. Please contact your institute for assistance.
               </p>
             </div>
             <Link

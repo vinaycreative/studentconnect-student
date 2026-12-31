@@ -427,8 +427,8 @@ function PracticeDetailContent({
                     )}
                   </Button>
                   {!isWritable ? (
-                    <p className="text-xs text-muted-foreground">
-                      Practice attempts are unavailable while your institute has read-only access.
+                    <p role="status" className="text-xs text-muted-foreground">
+                      Examination participation is temporarily unavailable. Please contact your institute for assistance.
                     </p>
                   ) : null}
                 </>

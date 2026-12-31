@@ -275,8 +275,9 @@ export function mapAttemptError(error: unknown): MappedAttemptError {
 
   if (code === "SUBSCRIPTION_READ_ONLY") {
     return {
-      title: "Read-only access",
-      message: normalized.message,
+      title: "Limited access",
+      message:
+        "Examination participation is temporarily unavailable. Please contact your institute for assistance.",
       code,
       retryable: false,
     }

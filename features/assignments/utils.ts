@@ -526,6 +526,16 @@ export function mapAssignmentError(error: unknown): {
 } {
   const normalized = normalizeHttpError(error)
 
+  if (normalized.code === "SUBSCRIPTION_READ_ONLY") {
+    return {
+      title: "Limited access",
+      message:
+        "Assignment submission is temporarily unavailable. Please contact your institute for assistance.",
+      retryable: false,
+      forbidden: true,
+    }
+  }
+
   if (normalized.status === 404) {
     return {
       title: "Assignment unavailable",
@@ -582,8 +592,9 @@ export function mapSubmissionError(error: unknown): {
 
   if (normalized.code === "SUBSCRIPTION_READ_ONLY") {
     return {
-      title: "Read-only access",
-      message: normalized.message,
+      title: "Limited access",
+      message:
+        "Assignment submission is temporarily unavailable. Please contact your institute for assistance.",
       isLocked: true,
       retryable: false,
     }

@@ -12,6 +12,7 @@ import {
   submitAssignment,
 } from "@/features/assignments/api"
 import { assignmentsQueryKeys } from "@/features/assignments/query-keys"
+import { normalizeHttpError } from "@/lib/http"
 import { assertInstituteWritable } from "@/features/institutes/access"
 import { useActiveInstituteContext } from "@/features/institutes/hooks/use-institute-context"
 import type { AssignmentSubmitRequestBody } from "@/features/assignments/schema"
@@ -162,7 +163,7 @@ export function useSubmitAssignmentMutation(
 ) {
   const queryClient = useQueryClient()
   const { authId } = useStudentAuth()
-  const { context, activeInstituteId, isTransitioning } =
+  const { context, activeInstituteId, isTransitioning, refetch } =
     useActiveInstituteContext()
 
   return useMutation({
@@ -198,6 +199,11 @@ export function useSubmitAssignmentMutation(
           ],
         }),
       ])
+    },
+    onError: (error) => {
+      if (normalizeHttpError(error).code === "SUBSCRIPTION_READ_ONLY") {
+        void refetch()
+      }
     },
   })
 }

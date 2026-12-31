@@ -209,6 +209,11 @@ export function useExamAttemptController({
   const submittingLockRef = React.useRef(false)
   const channelRef = React.useRef<BroadcastChannel | null>(null)
   const mountedRef = React.useRef(true)
+  const isWritableRef = React.useRef(isWritable)
+
+  React.useEffect(() => {
+    isWritableRef.current = isWritable
+  }, [isWritable])
 
   React.useEffect(() => {
     mountedRef.current = true
@@ -863,8 +868,8 @@ export function useExamAttemptController({
   }, [active, summary.hasUnsavedChanges])
 
   const submitAttempt = React.useCallback(async (): Promise<boolean> => {
-    if (!isWritable) {
-      setSubmitError("Your institute currently has read-only access. This attempt cannot be submitted.")
+    if (!isWritableRef.current) {
+      setSubmitError("Some activities are temporarily unavailable. Please contact your institute for assistance.")
       return false
     }
     if (submittingLockRef.current) {
@@ -884,8 +889,8 @@ export function useExamAttemptController({
         await Promise.all([...inFlightByQuestionRef.current.values()])
       }
 
-      if (!isWritable) {
-        setSubmitError("Your institute currently has read-only access. This attempt cannot be submitted.")
+      if (!isWritableRef.current) {
+        setSubmitError("Some activities are temporarily unavailable. Please contact your institute for assistance.")
         return false
       }
 
@@ -942,7 +947,6 @@ export function useExamAttemptController({
     }
   }, [
     adapter,
-    isWritable,
     instituteId,
     examId,
     attemptId,
