@@ -1,14 +1,14 @@
 # Project State
 
-**Snapshot:** SUB-QA-03 read-only subscription behavior is implemented and passes frontend lint, typecheck, and build. Evidence is in [`features/sub-qa-03-student-portal-readonly-access.md`](./features/sub-qa-03-student-portal-readonly-access.md). SUB-QA-02 contract audit remains in [`features/sub-qa-02-student-portal-subscription-audit.md`](./features/sub-qa-02-student-portal-subscription-audit.md). COM-QA-03 completed as PARTIAL on 2026-12-28; evidence remains in [`features/com-qa-03-student-portal-communication-e2e.md`](./features/com-qa-03-student-portal-communication-e2e.md).
+**Snapshot:** SUB-QA-03 read-only subscription behavior is implemented; lint, typecheck, and production build passed in the SUB-QA-05 repository checks. Authenticated multi-state browser verification and shared cross-application lifecycle testing remain unverified. Evidence: [`features/sub-qa-03-student-portal-readonly-access.md`](./features/sub-qa-03-student-portal-readonly-access.md), [`features/sub-qa-02-student-portal-subscription-audit.md`](./features/sub-qa-02-student-portal-subscription-audit.md), and the backend SUB-QA-05/SUB-QA-06 consolidated reports.
 
 ## Workflow status
 
 - **Foundation:** READY — Next.js/React, TypeScript, Tailwind, providers, API client and UI primitives are configured.
 - **Architecture:** READY — project architecture and API contracts are documented.
 - **Design system:** READY — tokens, components and design gallery are implemented.
-- **Backend API contracts:** SYNCHRONIZED against `studentconnect-backend` `dev` at `2e40330` (SP-BE-01–SP-BE-21, including SP-BE-15 practice lifecycle completion).
-- **Current focus:** SUB-QA-03 consumes backend `access_mode` / `restriction_reason`, shows institute-scoped read-only status, and guards assignment/exam/practice mutations while preserving the communication preference exception.
+- **Backend API contracts:** Subscription and student-safe access contracts are documented in `docs/api/` and the SUB-QA-02/SUB-QA-03 reports; live shared-lifecycle parity remains unverified.
+- **Current focus:** SUB-QA-06 milestone handover. The implemented portal consumes `access_mode` / `restriction_reason`, shows institute-scoped read-only status, and guards assignment/exam/practice mutations while preserving the communication preference exception; authenticated transitions and institute switching still need cross-app evidence.
 
 ## Feature implementation snapshot
 
