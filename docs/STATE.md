@@ -1,5 +1,7 @@
 # Project State
 
+**SUB-QA-06C:** PARTIAL. The Student Portal process was paired with the shared isolated backend and its unauthenticated root returned HTTP 200, but no synthetic student account/session or API-backed academic view was verified. Expiry/restoration, read-only controls, and institute isolation remain unverified. See backend `docs/features/sub-qa-06c-shared-isolated-cross-application-lifecycle-verification.md`.
+
 **Snapshot:** SUB-QA-03 read-only subscription behavior is implemented; lint, typecheck, and production build passed in the SUB-QA-05 repository checks. Authenticated multi-state browser verification and shared cross-application lifecycle testing remain unverified. Evidence: [`features/sub-qa-03-student-portal-readonly-access.md`](./features/sub-qa-03-student-portal-readonly-access.md), [`features/sub-qa-02-student-portal-subscription-audit.md`](./features/sub-qa-02-student-portal-subscription-audit.md), and the backend SUB-QA-05/SUB-QA-06 consolidated reports.
 
 ## Workflow status

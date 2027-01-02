@@ -1,5 +1,12 @@
 # Changelog
 
+## SUB-QA-06C Shared Isolated Lifecycle Verification — 2027-01-02
+
+**PARTIAL — no authenticated student lifecycle session**
+
+- Paired a temporary Student Portal process with the shared isolated backend; the unauthenticated root returned HTTP 200. A synthetic student record exists in the isolated CRM institute, but no portal credentials/session were established and no academic or restriction state was verified.
+- No Student Portal source changed. Evidence and remaining lifecycle blockers are in backend `docs/features/sub-qa-06c-shared-isolated-cross-application-lifecycle-verification.md`.
+
 Newest entry at the top.
 
 This records meaningful completed work, not every code change.
